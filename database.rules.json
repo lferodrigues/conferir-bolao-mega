@@ -34,6 +34,9 @@
           "nome": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
           },
+          "loteria": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{4,12}$/) && (!data.exists() || newData.val() === data.val())"
+          },
           "concurso": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99999"
           },
@@ -47,7 +50,10 @@
             "$jogo": {
               ".validate": "newData.hasChildren(['d']) && $jogo.length <= 24",
               "d": {
-                ".validate": "newData.isString() && newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5,19}$/)"
+                ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9X]{1,6}(-[0-9X]{1,6})*$/) && (newData.parent().parent().parent().child('loteria').exists() || newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5,19}$/))"
+              },
+              "x": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
               },
               "p": {
                 ".validate": "newData.isString() && newData.val().length <= 60"
@@ -60,7 +66,7 @@
           "resultado": {
             ".validate": "newData.hasChildren(['d', 'fonte', 'em'])",
             "d": {
-              ".validate": "newData.isString() && newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5}$/)"
+              ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9X]{1,6}(-[0-9X]{1,6})*$/)"
             },
             "fonte": {
               ".validate": "newData.isString() && newData.val().length <= 40"
@@ -74,9 +80,15 @@
             "data": {
               ".validate": "newData.isString() && newData.val().length <= 20"
             },
+            "d2": {
+              ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9X]{1,6}(-[0-9X]{1,6})*$/)"
+            },
+            "x": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
             "premios": {
               "$faixa": {
-                ".validate": "newData.isNumber() && ($faixa === 'f4' || $faixa === 'f5' || $faixa === 'f6')"
+                ".validate": "newData.isNumber() && $faixa.matches(/^(f[4-6]|p[0-9]{1,2})$/)"
               }
             },
             "$outro": {

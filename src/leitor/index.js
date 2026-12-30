@@ -1,14 +1,16 @@
 // Porta de entrada do leitor: recebe arquivos (PDF ou foto) e devolve jogos.
 // Tudo acontece no aparelho da pessoa. Nenhum arquivo é enviado ao servidor.
-import { jogosDoTexto, concursoDoTexto } from './texto.js';
-import { custo } from './recibo.js';
+import { brutoDoTexto, extraDoTexto } from './texto.js';
+import { concursoDe, descobrir, interpretar, somaDosJogos, totalConfere } from './interpretar.js';
+import { loteria, reais } from '../comum/loterias.js';
+import { precoDoJogo } from '../comum/conferencia.js';
 
 const LADO_MAX = 2600;
 
 // --- trabalhador ----------------------------------------------------------
 let trab, seq = 0;
 const espera = new Map();
-function lerNoTrabalhador(canvas, deitada = false) {
+function lerNoTrabalhador(canvas, deitada, so) {
   if (!trab) {
     trab = new Worker(new URL('./trabalhador.js', import.meta.url), { type: 'module' });
     trab.onmessage = ({ data }) => {
@@ -21,7 +23,7 @@ function lerNoTrabalhador(canvas, deitada = false) {
   const id = ++seq;
   return new Promise((ok, falha) => {
     espera.set(id, { ok, falha });
-    trab.postMessage({ id, pixels: data.buffer, width, height, deitada }, [data.buffer]);
+    trab.postMessage({ id, pixels: data.buffer, width, height, deitada, so }, [data.buffer]);
   });
 }
 
@@ -62,11 +64,15 @@ async function abrirFoto(arquivo) {
   return c;
 }
 
-/** Recorta a linha do jogo, já na posição de leitura, para a pessoa conferir. */
-function recorteDaLinha(canvas, r, caixa) {
+/** Recorta as linhas do jogo, já na posição de leitura, para a pessoa conferir. */
+function recorteDoJogo(canvas, r, caixas) {
+  if (!caixas.length) return null;
+  const x0 = Math.min(...caixas.map((c) => c.x)), y0 = Math.min(...caixas.map((c) => c.y));
+  const alto = caixas[0].h;
+  const caixa = { x: x0, y: y0, w: Math.max(...caixas.map((c) => c.x + c.w)) - x0, h: Math.max(...caixas.map((c) => c.y + c.h)) - y0 };
   const e = r.escala || 1;
   const W = r.w / e, H = r.h / e; // tamanho já girado
-  const m = caixa.h / e;
+  const m = alto / e;
   const x = Math.max(0, caixa.x / e - m * 2.5), y = Math.max(0, caixa.y / e - m * 0.7);
   const w = Math.min(W - x, caixa.w / e + m * 3.9), h = Math.min(H - y, caixa.h / e + m * 1.4);
   const alvo = Math.min(1, 520 / w);
@@ -80,31 +86,63 @@ function recorteDaLinha(canvas, r, caixa) {
   return c.toDataURL('image/jpeg', 0.8);
 }
 
-export async function lerCanvas(canvas) {
-  let r = await lerNoTrabalhador(canvas);
+/**
+ * Monta os jogos de uma página já lida. Serve também para trocar a loteria
+ * na tela de revisão sem ler a imagem de novo.
+ */
+export function montarPagina(bruto, lot) {
+  const l = loteria(lot);
+  let aviso = null;
+  let jogos;
+  if (l.tipo === 'bilhete') {
+    jogos = (bruto.bilhetes || []).map((n) => ({ dezenas: [n], extra: '', revisar: true, recorte: null }));
+  } else {
+    const lidos = interpretar(bruto, lot);
+    const extra = bruto.texto && l.campo ? extraDoTexto(bruto.texto, lot) : '';
+    jogos = lidos.map((j) => ({ dezenas: j.dezenas, extra, revisar: !j.valido || j.confianca < 0.9 || Boolean(bruto.fraco), recorte: bruto.recortar?.(j.caixas) ?? null }));
+    if (!bruto.impresso) aviso = bruto.fraco && jogos.length ? 'Lido como texto comum. Compare com o comprovante.' : null;
+    else if (jogos.length && bruto.total && !totalConfere(lidos, bruto.total, lot)) {
+      // Trevos a mais mudam o preço e não são lidos: não acusa erro à toa.
+      const trevosAMais = lot === 'milionaria' && Number.isInteger(bruto.total / precoDoJogo(lidos[0], lot));
+      if (!trevosAMais) aviso = `O recibo mostra ${reais(bruto.total)} pagos, mas os jogos lidos somam ${reais(somaDosJogos(lidos, lot))} em ${l.nome}. Pode faltar um jogo ou a loteria pode ser outra.`;
+    } else if (jogos.length && !bruto.total) aviso = 'Não consegui confirmar o valor total do recibo. Confira se todos os jogos desta página estão na lista.';
+  }
+  if (!jogos.length) {
+    aviso = l.tipo === 'bilhete' ? 'Não achei o número do bilhete. Digite-o em "Adicionar jogo desta página".'
+      : l.tipo === 'palpites' ? 'Os palpites da Loteca precisam ser marcados em "Adicionar jogo desta página".'
+        : `Não encontrei jogos da ${l.nome} nesta página. Troque a loteria acima ou adicione o jogo à mão.`;
+  }
+  return { loteria: lot, jogos, concurso: concursoDe(bruto, lot), aviso };
+}
+
+/** Lê uma imagem. "so" limita a leitura a uma loteria. */
+export async function lerCanvas(canvas, so = null) {
+  let r = await lerNoTrabalhador(canvas, false, so);
   if (!r.jogos.some((j) => j.valido)) {
-    const d = await lerNoTrabalhador(canvas, true);
+    const d = await lerNoTrabalhador(canvas, true, so);
     if (d.nota > r.nota) r = d;
   }
-  if (r.jogos.length) {
-    const pago = custo(r.jogos);
-    let aviso = null;
-    if (r.total && r.total !== pago) {
-      aviso = `O recibo mostra R$ ${r.total},00 pagos, mas os jogos lidos somam R$ ${pago},00. Pode faltar um jogo nesta página.`;
-    } else if (!r.total) {
-      aviso = 'Não consegui confirmar o valor total do recibo. Confira se todos os jogos desta página estão na lista.';
+  if (r.jogos.some((j) => j.valido)) {
+    const copia = novoCanvas(canvas.width, canvas.height);
+    copia.getContext('2d').drawImage(canvas, 0, 0);
+    // Recorta uma vez cada linha e guarda, para poder soltar a imagem grande.
+    const bruto = { linhas: r.linhas, total: r.total, concursos: r.concursos, impresso: true };
+    const prontos = new Map();
+    const chave = (cs) => cs.map((c) => c.y).join();
+    for (const l of [r.loteria, 'mega', 'dupla', 'milionaria', 'lotofacil', 'quina', 'lotomania', 'timemania', 'diadesorte']) {
+      for (const j of interpretar(bruto, l)) if (!prontos.has(chave(j.caixas))) prontos.set(chave(j.caixas), recorteDoJogo(copia, r, j.caixas));
     }
-    return {
-      concurso: r.concurso, aviso,
-      jogos: r.jogos.map((j) => ({ dezenas: j.dezenas, revisar: !j.valido || j.confianca < 0.9, recorte: recorteDaLinha(canvas, r, j.caixa) })),
-    };
+    copia.width = copia.height = 0;
+    bruto.recortar = (cs) => prontos.get(chave(cs)) ?? null;
+    return { bruto, loteria: so || r.loteria };
   }
-  const texto = await lerTexto(canvas);
-  const jogos = jogosDoTexto(texto).map((dezenas) => ({ dezenas, revisar: true, recorte: null }));
-  return {
-    concurso: concursoDoTexto(texto), jogos,
-    aviso: jogos.length ? 'Lido como texto comum. Compare as dezenas com o comprovante.' : 'Não encontrei nenhum jogo nesta página.',
-  };
+  const bruto = { ...brutoDoTexto(await lerTexto(canvas)), fraco: true };
+  return { bruto, loteria: so || escolher(bruto) };
+}
+
+function escolher(bruto) {
+  if (bruto.bilhetes?.length && bruto.nomes?.includes('federal')) return 'federal';
+  return descobrir(bruto).loteria;
 }
 
 function miniatura(canvas) {
@@ -150,7 +188,8 @@ const ehPdf = (a) => a.type === 'application/pdf' || /\.pdf$/i.test(a.name || ''
  * Lê uma lista de arquivos. Chama aoLer(pagina) a cada página pronta e
  * aoAndar({ feitas, total, nome }) para a barra de progresso.
  */
-export async function lerArquivos(arquivos, { aoLer, aoAndar, cancelado = () => false }) {
+export async function lerArquivos(arquivos, { aoLer, aoAndar, so = null, cancelado = () => false }) {
+  const entregar = (base, { bruto, loteria: lot }, imagem) => aoLer({ ...base, bruto, achou: lot, imagem, ...montarPagina(bruto, so || lot || 'mega') });
   const fila = [];
   for (const a of arquivos) {
     if (ehPdf(a)) {
@@ -169,25 +208,23 @@ export async function lerArquivos(arquivos, { aoLer, aoAndar, cancelado = () => 
       if (f.erro) throw new Error(f.erro);
       if (f.doc) {
         const pagina = await f.doc.getPage(f.n);
-        const texto = await textoDaPagina(pagina);
-        const digitais = jogosDoTexto(texto);
+        const digital = brutoDoTexto(await textoDaPagina(pagina));
+        const lot = so || escolher(digital);
         const v1 = pagina.getViewport({ scale: 1 });
         const view = pagina.getViewport({ scale: LADO_MAX / Math.max(v1.width, v1.height) });
         const canvas = novoCanvas(view.width, view.height);
         await pagina.render({ canvas, viewport: view, canvasContext: canvas.getContext('2d', { willReadFrequently: true }) }).promise;
-        const lido = digitais.length
-          ? { jogos: digitais.map((dezenas) => ({ dezenas, revisar: false, recorte: null })), concurso: concursoDoTexto(texto), aviso: null }
-          : await lerCanvas(canvas);
-        aoLer({ ...base, ...lido, imagem: miniatura(canvas) });
+        const temTexto = lot && montarPagina(digital, lot).jogos.length > 0;
+        entregar(base, temTexto ? { bruto: digital, loteria: lot } : await lerCanvas(canvas, so), miniatura(canvas));
         canvas.width = canvas.height = 0;
         pagina.cleanup();
       } else {
         const canvas = await abrirFoto(f.a);
-        aoLer({ ...base, ...(await lerCanvas(canvas)), imagem: miniatura(canvas) });
+        entregar(base, await lerCanvas(canvas, so), miniatura(canvas));
         canvas.width = canvas.height = 0;
       }
     } catch (e) {
-      aoLer({ ...base, jogos: [], concurso: null, aviso: e.message || 'Não consegui ler esta página.', imagem: null });
+      aoLer({ ...base, bruto: null, loteria: so || 'mega', jogos: [], concurso: null, aviso: e.message || 'Não consegui ler esta página.', imagem: null });
     }
     feitas++;
     aoAndar({ feitas, total: fila.length, nome: f.a.name });

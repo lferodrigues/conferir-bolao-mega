@@ -157,15 +157,26 @@ export async function acharPessoa(arroba) {
 }
 
 // --- bolões ------------------------------------------------------------------
-const abrirBolao = (id, v) => ({
-  id, nome: v.nome, concurso: v.concurso || null, criadoEm: v.criadoEm, expiraEm: v.expiraEm,
-  jogos: Object.entries(v.jogos || {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, j]) => ({ id: k, dezenas: deTexto(j.d), nome: j.p || '' })),
-  resultado: v.resultado ? { ...v.resultado, dezenas: deTexto(v.resultado.d) } : null,
+// Bolões de Mega-Sena seguem o formato original (sem o campo loteria e com os
+// prêmios em f6, f5 e f4), para funcionar também com as regras antigas do banco.
+const MEGA = { f6: 'p1', f5: 'p2', f4: 'p3' };
+const trocarChaves = (o, mapa) => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [mapa[k] || k, v]));
+
+function abrirBolao(id, v) {
+  const lot = v.loteria || 'mega', r = v.resultado;
+  return {
+    id, loteria: lot, nome: v.nome, concurso: v.concurso || null, criadoEm: v.criadoEm, expiraEm: v.expiraEm,
+    jogos: Object.entries(v.jogos || {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, j]) => ({ id: k, dezenas: deTexto(j.d, lot), extra: j.x || '', nome: j.p || '' })),
+    resultado: r ? {
+      fonte: r.fonte, em: r.em, concurso: r.concurso, data: r.data, dezenas: deTexto(r.d, lot),
+      ...(r.d2 ? { dezenas2: deTexto(r.d2, lot) } : {}), extra: r.x || '', premios: trocarChaves(r.premios, MEGA),
+    } : null,
+  };
+}
+const guardarJogo = (j) => ({
+  d: paraTexto(j.dezenas), ...(j.extra?.trim() ? { x: j.extra.trim().slice(0, 40) } : {}), ...(j.nome?.trim() ? { p: j.nome.trim().slice(0, 60) } : {}),
 });
-const guardarJogos = (jogos, inicio = 0) => Object.fromEntries(jogos.map((j, i) => [
-  'j' + String(inicio + i).padStart(5, '0'),
-  { d: paraTexto(j.dezenas), ...(j.nome?.trim() ? { p: j.nome.trim().slice(0, 60) } : {}) },
-]));
+const guardarJogos = (jogos, inicio = 0) => Object.fromEntries(jogos.map((j, i) => ['j' + String(inicio + i).padStart(5, '0'), guardarJogo(j)]));
 const caminho = (id = '') => ref(db, `boloes/${auth.currentUser.uid}/${id}`);
 
 /** Acompanha os bolões e apaga os que passaram de 90 dias. */
@@ -181,10 +192,10 @@ export function observarBoloes(f, falha) {
   }, falha);
 }
 
-export async function criarBolao({ nome, concurso, jogos }) {
+export async function criarBolao({ loteria = 'mega', nome, concurso, jogos }) {
   const r = push(caminho());
   await set(r, {
-    nome: nome.trim().slice(0, 80), ...(concurso ? { concurso } : {}),
+    nome: nome.trim().slice(0, 80), ...(loteria === 'mega' ? {} : { loteria }), ...(concurso ? { concurso } : {}),
     criadoEm: serverTimestamp(), expiraEm: agora() + PRAZO, jogos: guardarJogos(jogos),
   });
   return r.key;
@@ -195,7 +206,7 @@ export async function somarJogos(bolao, jogos) {
   await update(caminho(bolao.id), Object.fromEntries(Object.entries(novos).map(([k, v]) => [`jogos/${k}`, v])));
 }
 export const mudarBolao = (id, dados) => update(caminho(id), dados);
-export const mudarJogo = (id, jogo) => set(caminho(`${id}/jogos/${jogo.id}`), { d: paraTexto(jogo.dezenas), ...(jogo.nome?.trim() ? { p: jogo.nome.trim().slice(0, 60) } : {}) });
+export const mudarJogo = (id, jogo) => set(caminho(`${id}/jogos/${jogo.id}`), guardarJogo(jogo));
 export async function apagarBolao(id) {
   const uid = auth.currentUser.uid;
   const quem = (await get(ref(db, `membros/${uid}/${id}`)).catch(() => null))?.val() || {};
@@ -203,11 +214,12 @@ export async function apagarBolao(id) {
   for (const m of Object.keys(quem)) { caminhos[`membros/${uid}/${id}/${m}`] = null; caminhos[`comigo/${m}/${id}`] = null; }
   await update(ref(db), caminhos);
 }
-export const guardarResultado = (id, r) => update(caminho(id), {
+export const guardarResultado = (id, r, lot = 'mega') => update(caminho(id), {
   resultado: r && {
     d: paraTexto(r.dezenas), fonte: r.fonte, em: agora(),
+    ...(r.dezenas2 ? { d2: paraTexto(r.dezenas2) } : {}), ...(r.extra ? { x: r.extra.slice(0, 40) } : {}),
     ...(r.concurso ? { concurso: r.concurso } : {}), ...(r.data ? { data: r.data } : {}),
-    ...(r.premios && Object.keys(r.premios).length ? { premios: r.premios } : {}),
+    ...(r.premios && Object.keys(r.premios).length ? { premios: lot === 'mega' ? trocarChaves(r.premios, { p1: 'f6', p2: 'f5', p3: 'f4' }) : r.premios } : {}),
   },
 });
 

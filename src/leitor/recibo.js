@@ -8,6 +8,7 @@
 // Só depende de pixels: funciona no navegador, no celular e no Node.
 
 import modelo from './modelo-digitos.js';
+import { crescente, descobrir } from './interpretar.js';
 
 export const LADO = 16;
 
@@ -156,7 +157,7 @@ export function cadeias(comps, alturaMin = 9) {
     if (ant[i] >= 0) continue;
     const cad = [];
     for (let k = i; k >= 0; k = prox[k]) cad.push(c[k]);
-    if (cad.length >= 4) saida.push(cad);
+    if (cad.length >= 2) saida.push(cad);
   }
   return saida;
 }
@@ -232,14 +233,6 @@ export function classificar(v) {
 // Leitura completa de uma imagem
 // ---------------------------------------------------------------------------
 
-const comb6 = (n) => { let r = 1; for (let i = 0; i < 6; i++) r = (r * (n - i)) / (i + 1); return Math.round(r); };
-
-/** Preço de cada aposta simples de 6 dezenas, em reais. */
-export const PRECO = 6;
-export const custo = (jogos) => jogos.reduce((s, j) => s + comb6(j.dezenas.length) * PRECO, 0);
-
-const valida = (d) => d.length >= 6 && d.length <= 20 && d.every((n, i) => n >= 1 && n <= 60 && (i === 0 || n > d[i - 1]));
-
 /** Separa a cadeia em pares "dd dd dd" usando as distâncias entre os centros. */
 export function emPares(cad) {
   const h = [...cad].map((c) => c.h).sort((a, b) => a - b)[cad.length >> 1];
@@ -264,7 +257,7 @@ function lerOrientacao(img, junta, corte) {
   const linhas = [];
   for (const cad of cadeias(comps)) {
     const pares = emPares(cad);
-    const usa = pares.length >= 6 ? pares.flat() : cad;
+    const usa = pares.length >= 3 ? pares.flat() : cad;
     const a = usa[0], z = usa[usa.length - 1];
     const incl = (z.cy - a.cy) / Math.max(1, z.cx - a.cx);
     const lidos = usa.map((c) => classificar(recorte(img, bin, c, incl)));
@@ -276,49 +269,64 @@ function lerOrientacao(img, junta, corte) {
 }
 
 /**
- * Lê os jogos de uma imagem { data, width, height } (RGBA).
+ * Lê as linhas de dezenas de uma imagem { data, width, height } (RGBA).
  * Tenta a foto em pé e de cabeça para baixo e fica com a melhor leitura.
+ * Se "so" vier preenchido, considera apenas aquela loteria.
  */
-export function lerRecibo(imagem, { deitada = false } = {}) {
+export function lerRecibo(imagem, { deitada = false, so = null } = {}) {
   let img = paraCinza(imagem);
   const reduz = Math.max(img.w, img.h) < 2200 ? 2 : 1;
   if (reduz === 2) img = dobrar(img);
   if (deitada) img = girar90(img);
-  let melhor = { jogos: [], concurso: null, total: null, nota: -1, giro: 0 };
+  let melhor = { linhas: [], concursos: [], total: null, nota: -1, giro: 0, loteria: null, jogos: [] };
   for (const giro of [0, 180]) {
     const base = giro ? girar180(img) : img;
-    let jogos = [], concurso = null, total = null;
+    let linhas = [], total = null, achado = null;
+    const concursos = [];
     // Várias passadas com limiares diferentes; cada uma recupera o que a outra perdeu.
     for (const [junta, corte] of PASSADAS) {
-      const linhas = lerOrientacao(base, junta, corte);
-      jogos = juntar(jogos, jogosDasLinhas(linhas));
-      if (!jogos.length) continue;
-      concurso = concurso ?? acharConcurso(linhas, jogos);
-      total = total ?? acharTotal(linhas, jogos);
-      if (total && concurso && total === custo(jogos) && jogos.every((j) => j.valido && j.confianca > 0.9)) break;
+      const cruas = lerOrientacao(base, junta, corte);
+      linhas = juntar(linhas, linhasDeJogo(cruas));
+      if (!linhas.length) continue;
+      for (const n of acharConcursos(cruas, linhas)) if (!concursos.includes(n)) concursos.push(n);
+      total = total ?? acharTotal(cruas, linhas);
+      achado = descobrir({ linhas, total, concursos }, so);
+      if (achado.confere && achado.concurso && achado.jogos.every((j) => j.confianca > 0.9)) break;
     }
-    const nota = jogos.reduce((n, j) => n + (j.valido ? 1 + j.confianca : 0.3), 0) + (total && total === custo(jogos) ? 2 : 0);
-    if (nota > melhor.nota) melhor = { jogos, concurso, total, nota, giro, w: base.w, h: base.h };
-    if (total && total === custo(jogos)) break;
+    if (achado && achado.nota > melhor.nota) melhor = { linhas, concursos, total, giro, w: base.w, h: base.h, ...achado };
+    if (achado?.confere) break;
   }
   return { ...melhor, deitada, escala: reduz };
 }
 
 const PASSADAS = [[1, 0.8], [0, 0.72], [2, 0.8], [1, 0.88], [0, 0.62], [2, 0.88]];
 
-function jogosDasLinhas(linhas) {
-  const jogos = [];
-  for (const l of linhas) {
-    if (l.pares < 6 || l.pares > 20) continue;
+const lerPares = (l) => {
+  const dezenas = [];
+  for (let i = 0; i + 1 < l.lidos.length; i += 2) dezenas.push(l.lidos[i].digito * 10 + l.lidos[i + 1].digito);
+  return dezenas;
+};
+
+function linhasDeJogo(cruas) {
+  const boas = [];
+  for (const l of cruas) {
+    if (l.pares < 3 || l.pares > 25) continue;
     const estranhos = l.lidos.filter((d) => d.fora > 0.5).length;
     if (estranhos > l.lidos.length * 0.35) continue;
-    const dezenas = [];
-    for (let i = 0; i < l.lidos.length; i += 2) dezenas.push(l.lidos[i].digito * 10 + l.lidos[i + 1].digito);
-    const ok = valida(dezenas);
-    if (!ok && estranhos > 1) continue;
-    jogos.push({ dezenas, confianca: ok ? Math.min(...l.lidos.map((d) => d.p)) : 0, valido: ok, caixa: l.caixa });
+    const dezenas = lerPares(l), ok = crescente(dezenas);
+    // Linha curta fora de ordem costuma ser telefone, código ou data.
+    if (!ok && (estranhos > 1 || l.pares < 5)) continue;
+    boas.push({ dezenas, confianca: ok ? Math.min(...l.lidos.map((d) => d.p)) : 0, caixa: l.caixa });
   }
-  return jogos;
+  // Sobra de um jogo grande: linha com 1 ou 2 dezenas, colada e alinhada à de cima.
+  for (const l of cruas) {
+    if (l.pares < 1 || l.pares > 2 || l.lidos.length !== l.pares * 2 || l.lidos.some((d) => d.fora > 0.5)) continue;
+    const c = l.caixa;
+    const cima = boas.find((b) => Math.abs(b.caixa.x - c.x) < c.h * 0.8 && Math.abs(b.caixa.h - c.h) < c.h * 0.35 && c.y - b.caixa.y > c.h * 0.9 && c.y - b.caixa.y < c.h * 2.4);
+    const dezenas = lerPares(l);
+    if (cima && crescente(dezenas) && dezenas[0] > cima.dezenas.at(-1)) boas.push({ dezenas, confianca: Math.min(...l.lidos.map((d) => d.p)), caixa: c });
+  }
+  return boas;
 }
 
 /** Une leituras da mesma linha e guarda a mais confiável. */
@@ -326,56 +334,61 @@ function juntar(a, b) {
   const s = [...a];
   for (const j of b) {
     const cy = j.caixa.y + j.caixa.h / 2;
-    const i = s.findIndex((k) => Math.abs(k.caixa.y + k.caixa.h / 2 - cy) < 0.7 * Math.max(k.caixa.h, j.caixa.h) && Math.abs(k.caixa.x - j.caixa.x) < j.caixa.w * 0.5);
+    const i = s.findIndex((k) => Math.abs(k.caixa.y + k.caixa.h / 2 - cy) < 0.7 * Math.max(k.caixa.h, j.caixa.h) && Math.abs(k.caixa.x - j.caixa.x) < Math.max(j.caixa.w, k.caixa.w) * 0.5);
     if (i < 0) { s.push(j); continue; }
     const k = s[i];
-    if (j.valido && k.valido && String(j.dezenas) !== String(k.dezenas)) {
-      // Duas leituras válidas e diferentes: fica a melhor, mas pede revisão.
+    if (j.dezenas.length !== k.dezenas.length) { if (j.confianca && j.dezenas.length > k.dezenas.length) s[i] = j; continue; }
+    if (j.confianca && k.confianca && String(j.dezenas) !== String(k.dezenas)) {
+      // Duas leituras possíveis e diferentes: fica a melhor, mas pede revisão.
       s[i] = { ...(j.confianca > k.confianca ? j : k), confianca: Math.min(j.confianca, k.confianca, 0.6) };
     } else if (j.confianca > k.confianca) s[i] = j;
   }
   return s.sort((x, y) => x.caixa.y - y.caixa.y);
 }
 
-/** O número do concurso (4 dígitos largos) fica logo abaixo dos jogos. */
-function acharConcurso(linhas, jogos) {
-  const ult = jogos[jogos.length - 1].caixa;
-  const altura = ult.h;
-  let achado = null;
-  for (const l of linhas) {
+/** O número do concurso (3 ou 4 dígitos largos) fica logo abaixo dos jogos. */
+function acharConcursos(cruas, linhas) {
+  const ult = linhas[linhas.length - 1].caixa;
+  const achados = [];
+  for (const l of cruas) {
     const { y, x } = l.caixa;
-    if (y < ult.y + ult.h || y > ult.y + altura * 9 || x > ult.x + ult.w * 0.6) continue;
-    // procura 4 dígitos seguidos, com o mesmo passo
-    for (let i = 0; i + 3 < l.usa.length; i++) {
-      const q = l.usa.slice(i, i + 4), d = l.lidos.slice(i, i + 4);
-      const passo = q.slice(1).map((c, k) => (c.cx - q[k].cx) / c.h);
-      if (passo.some((g) => g < 0.75 || g > 1.62) || d.some((k) => k.fora > 0.5 || k.p < 0.8)) continue;
-      const n = Number(d.map((k) => k.digito).join(''));
-      if (n >= 2500 && n <= 5999) { achado = achado ?? n; }
+    if (y < ult.y + ult.h || y > ult.y + ult.h * 9 || x > ult.x + ult.w * 0.6) continue;
+    const bom = (i) => l.lidos[i].fora <= 0.5 && l.lidos[i].p >= 0.8;
+    const colado = (i) => { const g = (l.usa[i].cx - l.usa[i - 1].cx) / l.usa[i].h; return g >= 0.75 && g <= 1.62; };
+    for (const k of [4, 3]) {
+      for (let i = 0; i + k <= l.usa.length; i++) {
+        let ok = bom(i);
+        for (let q = i + 1; ok && q < i + k; q++) ok = bom(q) && colado(q);
+        if (k === 3 && ok && ((i > 0 && bom(i - 1) && colado(i)) || (i + k < l.usa.length && bom(i + k) && colado(i + k)))) ok = false;
+        if (!ok) continue;
+        const n = Number(l.lidos.slice(i, i + k).map((d) => d.digito).join(''));
+        if (n >= 300) achados.push(n);
+      }
     }
   }
-  return achado;
+  return achados;
 }
 
-/** "TOTAL  R$ 18,00": só interessa quando termina em 00 e é múltiplo do preço. */
-function acharTotal(linhas, jogos) {
-  const ult = jogos[jogos.length - 1].caixa;
-  for (const l of linhas) {
+/** "TOTAL  R$ 18,00": lê os centavos e os reais, do fim para o começo. */
+function acharTotal(cruas, linhas) {
+  const ult = linhas[linhas.length - 1].caixa;
+  for (const l of cruas) {
     const { y, x, w } = l.caixa;
     if (y < ult.y + ult.h * 2 || y > ult.y + ult.h * 9 || x + w < ult.x + ult.w * 0.9) continue;
     const u = l.usa, n = u.length;
     if (n < 3) continue;
-    // Do fim para o começo: 0, 0, (vírgula), reais...
     const passo = (i) => (u[i].cx - u[i - 1].cx) / u[i].h;
-    if (l.lidos[n - 1].digito || l.lidos[n - 2].digito || passo(n - 1) > 1.62 || passo(n - 2) < 1.5) continue;
+    const d = (i) => l.lidos[i].digito;
+    // Todo preço de loteria termina em ,00 ou ,50.
+    if (d(n - 1) !== 0 || (d(n - 2) !== 0 && d(n - 2) !== 5) || passo(n - 1) > 1.62 || passo(n - 2) < 1.5) continue;
     let reais = '';
     for (let i = n - 3; i >= 0; i--) {
       if (l.lidos[i].fora > 0.5) break;
-      reais = l.lidos[i].digito + reais;
+      reais = d(i) + reais;
       if (i > 0 && passo(i) > 1.62) break;
     }
-    const v = Number(reais);
-    if (v >= PRECO && v % PRECO === 0) return v;
+    const v = Number(reais) + d(n - 2) / 10;
+    if (v >= 2.5) return v;
   }
   return null;
 }

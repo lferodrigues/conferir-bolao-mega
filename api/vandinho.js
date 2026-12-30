@@ -1,8 +1,8 @@
 // POST /api/vandinho  { mensagens: [{ role: 'user' | 'assistant', content }] }
 // Conversa aberta na página inicial, por isso com limites contra abuso.
-import { consultar, daCaixa, doEspelho, URL_CAIXA, URL_ESPELHO } from '../src/comum/resultado.js';
+import { consultar } from '../src/comum/resultado.js';
 import { dd } from '../src/comum/conferencia.js';
-import { semAcento } from '../src/comum/loterias.js';
+import { entender, loteria, semAcento } from '../src/comum/loterias.js';
 import { instrucoes, limparTexto, responderLocal } from '../src/comum/vandinho.js';
 
 const JANELA = 5 * 60 * 1000;
@@ -20,14 +20,14 @@ function doProprioSite(req) {
   try { return new URL(req.headers.origin).host === (req.headers['x-forwarded-host'] || req.headers.host); } catch { return false; }
 }
 
-/** Só busca o sorteio quando a pergunta é sobre resultado da Mega-Sena. */
-async function ultimaMega(pergunta) {
-  const t = semAcento(pergunta);
-  if (!/resultado|ultim|saiu|sairam|sorteado|acumul|proximo|virada/.test(t) || /quina|facil|mania|dupla|sorte\b|super|milionaria/.test(t)) return null;
-  for (const [base, traduzir] of [[URL_CAIXA, daCaixa], [URL_ESPELHO, doEspelho]]) {
+/** Só busca o sorteio quando a pergunta é sobre resultado. */
+async function ultimoSorteio(pergunta) {
+  if (!/resultado|ultim|saiu|sairam|sorteado|acumul|proximo|virada/.test(semAcento(pergunta))) return null;
+  const l = entender(pergunta).achadas[0] || loteria('mega');
+  for (const fonte of ['caixa', 'espelho']) {
     try {
-      const r = await consultar(base, traduzir, null, 3000);
-      return `Último resultado da Mega-Sena que você conhece: concurso ${r.concurso}, de ${r.data}: ${r.dezenas.map(dd).join(', ')}.${r.proximo.data ? ` O próximo é o ${r.proximo.concurso}, em ${r.proximo.data}.` : ''}`;
+      const r = await consultar(fonte, l.id, null, 3000);
+      return `Último resultado da ${l.nome} que você conhece: concurso ${r.concurso}, de ${r.data}: ${r.dezenas.map(dd).join(', ')}${r.dezenas2 ? `; segundo sorteio: ${r.dezenas2.map(dd).join(', ')}` : ''}${r.extra ? `; ${r.extra}` : ''}.${r.proximo.data ? ` O próximo é o ${r.proximo.concurso}, em ${r.proximo.data}.` : ''}`;
     } catch { /* tenta a reserva */ }
   }
   return null;
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
 
   if (process.env.GROQ_API_KEY) {
     const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const mensagens = [{ role: 'system', content: instrucoes(recentes, { hoje, resultado: await ultimaMega(pergunta) }) }, ...recentes];
+    const mensagens = [{ role: 'system', content: instrucoes(recentes, { hoje, resultado: await ultimoSorteio(pergunta) }) }, ...recentes];
     for (const modelo of [process.env.GROQ_MODELO_VANDINHO || 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']) {
       try { return res.status(200).json({ texto: await perguntar(modelo, mensagens), origem: 'ia' }); } catch (e) { console.error('vandinho', modelo, e.message); }
     }

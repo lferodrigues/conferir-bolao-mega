@@ -4,7 +4,7 @@ import { GERAIS, LOTERIAS, comparacao, custo, entender, faixas, ficha, principal
 const AJUDA = 'Se o jogo está pesando no bolso ou difícil de controlar, pare por agora e converse com alguém de confiança. Jogadores Anônimos e o CAPS da sua cidade ajudam de graça, e o CVV atende no 188 a qualquer hora.';
 export const pedeAjuda = (t) => /viciad|vicio|nao consigo parar|divida|endividad|perdi tudo|desesper|me matar|suicid|acabar com (a )?(minha )?vida/.test(semAcento(t));
 
-const TEMA = /lot|sena|quina|quadra|terno|duque|aposta|jogos|jogar|sorte|premio|ganhar|chance|probabilidade|bolao|dezena|numero|concurso|volante|trevo|combina|acumul|imposto|surpresinha|teimosinha|virada|federal|caixa/;
+const TEMA = /lot|loteca|sena|quina|quadra|terno|duque|aposta|jogos|jogar|sorte|premio|ganhar|chance|probabilidade|bolao|dezena|numero|concurso|volante|trevo|combina|acumul|imposto|surpresinha|teimosinha|virada|federal|caixa/;
 
 /** Resposta sem IA: cálculo exato para as perguntas mais comuns. */
 export function responderLocal(pergunta, anterior = '') {
@@ -25,6 +25,7 @@ export function responderLocal(pergunta, anterior = '') {
     return `${l ? `${l.nome}: ${l.dias}. ` : ''}${GERAIS.horario}`;
   }
   if (achadas.length > 1) return achadas.map((l) => `${l.nome}: ${umEm(principal(l))} no prêmio principal, aposta de ${reais(l.preco)}.`).join('\n');
+  if (achadas[0]?.semChance) return ficha(achadas[0]);
   const l = achadas[0] || (marcados || jogos ? LOTERIAS[0] : null);
   if (l) {
     if (marcados && l.N && (marcados < l.min || marcados > l.max)) return `Na ${l.nome} dá para marcar ${l.min === l.max ? `só ${l.min}` : `de ${l.min} a ${l.max}`} números.`;
@@ -32,7 +33,7 @@ export function responderLocal(pergunta, anterior = '') {
     if (jogos > 1) return `${ficha(l, m, jogos).split('\n').at(-1)}`;
     return [
       ...(/como (se )?jog|regra|funciona/.test(t) ? [l.regra] : []),
-      `${l.nome}${l.N ? ` com ${m} números` : ', aposta simples'} (${reais(custo(l, m))}):`,
+      `${l.nome}${l.N && l.id !== 'milionaria' ? ` com ${m} números` : l.id === 'loteca' ? ', aposta mínima' : ', aposta simples'} (${reais(custo(l, m))}):`,
       ...faixas(l, m).map((f) => `${f.rotulo}: ${umEm(f.p)}`),
       ...(l.extra ? [l.extra] : []),
     ].join('\n');
@@ -62,7 +63,7 @@ Como responder:
 FATOS
 Prêmio principal de cada loteria, na aposta mínima:
 ${comparacao().join('\n')}
-Loteria Federal e Loteca também são da CAIXA, mas você não tem as chances delas calculadas.
+A chance na Loteria Federal depende de quantos bilhetes a extração tem, e você não tem esse número.
 ${GERAIS.premio}
 ${GERAIS.horario}
 ${GERAIS.acaso}

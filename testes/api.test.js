@@ -27,6 +27,9 @@ test('/api/resultado avisa quando nada responde e recusa pedido inválido', asyn
   r = resposta();
   await resultado({ query: { concurso: '../x' } }, r);
   assert.equal(r.codigo, 400);
+  r = resposta();
+  await resultado({ query: { loteria: 'bicho' } }, r);
+  assert.equal(r.codigo, 400);
 });
 test('/api/limpeza só roda com a senha do cron', async () => {
   process.env.CRON_SECRET = 'segredo';
@@ -46,5 +49,9 @@ test('/api/ler-com-ia exige chave configurada e login', async () => {
 });
 test('resposta da IA é filtrada: só jogo válido passa', () => {
   const r = limparResposta('<think>{"jogos":1}</think>{"concurso":"3100","nome":" ANA ","jogos":[[57,5,14,22,36,44],[1,2,3],[1,2,3,4,5,99]]}');
-  assert.deepEqual(r, { jogos: [[5, 14, 22, 36, 44, 57]], nome: 'ANA', concurso: 3100 });
+  assert.deepEqual(r, { loteria: 'mega', jogos: [{ dezenas: [5, 14, 22, 36, 44, 57], extra: '' }], nome: 'ANA', concurso: 3100 });
+  const l = limparResposta('{"loteria":"loteca","concurso":1290,"nome":null,"jogos":[{"dezenas":["1","x","2","1","1","1","1","1","1","1","1","1","1","1X"]},{"dezenas":["1"]}]}');
+  assert.equal(l.jogos.length, 1);
+  assert.equal(l.jogos[0].dezenas[1], 'X');
+  assert.equal(limparResposta('{"loteria":"diadesorte","jogos":[{"dezenas":["1","2","3","4","5","6","7"],"extra":"MARCO"}]}').jogos[0].extra, 'Março');
 });

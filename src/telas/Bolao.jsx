@@ -1,18 +1,16 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, sairDoBolao } from '../dados/firebase.js';
 import { buscarResultado } from '../dados/resultado.js';
-import { conferirTudo, dd, FAIXAS } from '../comum/conferencia.js';
+import { conferirTudo, dd, resumo, trevos } from '../comum/conferencia.js';
+import { loteria, reais } from '../comum/loterias.js';
 import { useSistema } from '../Sistema.jsx';
 import Icone from '../partes/Icone.jsx';
 import Dezenas from '../partes/Dezenas.jsx';
 import EditarJogo from '../partes/Volante.jsx';
 import Modal from '../partes/Modal.jsx';
+import DigitarResultado from '../partes/DigitarResultado.jsx';
 import Compartilhar from '../partes/Compartilhar.jsx';
-import { resumo } from './Painel.jsx';
-
-const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const VAZIO = ['', '', '', '', '', ''];
 
 export default function Bolao() {
   const { id } = useParams();
@@ -23,10 +21,15 @@ export default function Bolao() {
   return <Aberto key={id} b={b} />;
 }
 
+const ROTULO = { trevos: 'Trevos', mes: 'Mês da Sorte', time: 'Time do Coração' };
+
+function Sorteio({ l, dezenas }) {
+  return <ol className={`bolas ${l.tipo}`}>{dezenas.map((n, i) => <li key={i}>{l.tipo === 'palpites' && <small>{i + 1}</small>}{l.tipo === 'bilhete' ? <><small>{i + 1}º</small>{n}</> : dd(n)}</li>)}</ol>;
+}
+
 function Aberto({ b }) {
   const ir = useNavigate();
   const [concurso, setConcurso] = useState(b.concurso ? String(b.concurso) : '');
-  const [casas, setCasas] = useState(VAZIO);
   const [estado, setEstado] = useState(''); // buscando | ''
   const [erro, setErro] = useState('');
   const [recado, setRecado] = useState('');
@@ -37,17 +40,13 @@ function Aberto({ b }) {
   const [dividir, setDividir] = useState(false);
   const [meuResultado, setMeuResultado] = useState(null); // conferência de quem recebeu o bolão: não é salva
   const recebido = Boolean(b.dono);
-  const refs = useRef([]);
+  const l = loteria(b.loteria);
 
   const r = b.resultado || meuResultado;
-  const c = useMemo(() => r && conferirTudo(b.jogos.map((j, i) => ({ ...j, ordem: i + 1 })), r.dezenas, r.premios), [b.jogos, r]);
-
-  const numeros = casas.map(Number);
-  const faltam = casas.some((x) => !x);
-  const casaRuim = (i) => casas[i] && (numeros[i] < 1 || numeros[i] > 60 || (casas[i].length === 2 && numeros.indexOf(numeros[i]) !== i));
+  const c = useMemo(() => r && conferirTudo(b.jogos.map((j, i) => ({ ...j, ordem: i + 1 })), r, b.loteria), [b.jogos, b.loteria, r]);
 
   async function aplicar(res) {
-    if (recebido) setMeuResultado(res); else await guardarResultado(b.id, res);
+    if (recebido) setMeuResultado(res); else await guardarResultado(b.id, res, b.loteria);
     setAgoraMesmo(true);
     setFiltro('todos');
   }
@@ -55,11 +54,11 @@ function Aberto({ b }) {
   async function buscar() {
     setErro(''); setRecado('');
     const n = Number(concurso);
-    if (!n) { setErro('Informe o número do concurso. Ele vem impresso no recibo, ao lado de "CONC".'); return; }
+    if (!n) { setErro('Informe o número do concurso. Ele vem impresso no recibo.'); return; }
     setEstado('buscando');
     try {
       if (n !== b.concurso && !recebido) await mudarBolao(b.id, { concurso: n });
-      const x = await buscarResultado(n);
+      const x = await buscarResultado(b.loteria, n);
       if (x.situacao === 'aguardando') {
         setRecado(`O concurso ${n} ainda não foi sorteado${x.data ? `. O sorteio está marcado para ${x.data}` : ''}. O último resultado publicado é o do concurso ${x.ultimo}.`);
       } else await aplicar(x);
@@ -67,40 +66,35 @@ function Aberto({ b }) {
     setEstado('');
   }
 
-  async function digitado(e) {
-    e.preventDefault();
+  async function digitado(res) {
     setErro(''); setRecado('');
-    if (faltam || casas.some((_, i) => casaRuim(i)) || new Set(numeros).size < 6) { setErro('Digite as 6 dezenas sorteadas, diferentes entre si, de 01 a 60.'); return; }
-    try {
-      const n = Number(concurso) || null;
-      await aplicar({ dezenas: [...numeros].sort((x, y) => x - y), fonte: 'digitado', concurso: n });
-    } catch (x) { setErro(explicar(x)); }
-  }
-
-  function digitar(i, valor) {
-    const so = valor.replace(/\D/g, '');
-    if (so.length > 2) { // colou todas as dezenas de uma vez
-      const l = (valor.match(/\d{1,2}/g) || []).slice(0, 6);
-      setCasas([...l, ...VAZIO].slice(0, 6));
-      refs.current[Math.min(5, l.length)]?.focus();
-      return;
-    }
-    setCasas((k) => k.map((x, q) => (q === i ? so : x)));
-    if (so.length === 2) refs.current[i + 1]?.focus();
+    try { await aplicar({ ...res, fonte: 'digitado', concurso: Number(concurso) || null }); } catch (x) { setErro(explicar(x)); }
   }
 
   const lista = useMemo(() => {
     if (!c) return b.jogos.map((j, i) => ({ ...j, ordem: i + 1, certas: [], acertos: null }));
-    const l = [...c.lista].sort((x, y) => y.acertos - x.acertos || x.ordem - y.ordem);
-    return filtro === 'premiados' ? l.filter((j) => j.faixa) : l;
+    const ordenada = [...c.lista].sort((x, y) => x.posicao - y.posicao || y.acertos - x.acertos || x.ordem - y.ordem);
+    return filtro === 'premiados' ? ordenada.filter((j) => j.faixa) : ordenada;
   }, [c, b.jogos, filtro]);
 
+  // Na Federal não existe "quantos acertos": ou o bilhete ganhou, ou não.
+  const contaAcertos = l.tipo !== 'bilhete';
+  const melhorJogo = c && contaAcertos ? `${c.maior} ${c.maior === 1 ? 'acerto' : 'acertos'}` : '';
+
+  function detalhe(j) {
+    if (!contaAcertos) return j.faixa ? '' : 'Sem prêmio';
+    if (l.id === 'dupla') return j.nota;
+    if (j.premios.some((p) => /acertos/.test(p.nome))) return ''; // o nome do prêmio já diz
+    return `${j.acertos} ${j.acertos === 1 ? 'acerto' : 'acertos'}${j.nota ? `, ${j.nota}` : ''}`;
+  }
+
   async function enviarResumo() {
-    const linhas = c.lista.filter((j) => j.faixa).sort((x, y) => y.acertos - x.acertos)
-      .map((j) => `${j.faixa.curto}: ${j.dezenas.map(dd).join(' ')}${j.nome ? ` (${j.nome})` : ''}`);
+    const linhas = c.lista.filter((j) => j.faixa).sort((x, y) => x.posicao - y.posicao)
+      .map((j) => `${j.faixa.nome}: ${j.dezenas.map(dd).join(' ')}${j.extra ? `, ${l.campo === 'trevos' ? 'trevos ' : ''}${j.extra.replace(/-/g, l.campo === 'trevos' ? ' e ' : '-')}` : ''}${j.nome ? ` (${j.nome})` : ''}`);
     const texto = [
-      `${b.nome}${r.concurso ? `, concurso ${r.concurso}` : ''}`, `Resultado: ${r.dezenas.map(dd).join(' ')}`,
-      c.premiados ? `Deu ${resumo(c.conta)} em ${b.jogos.length} jogos.` : `${b.jogos.length} jogos conferidos, sem prêmio. Melhor jogo: ${c.maior} ${c.maior === 1 ? 'acerto' : 'acertos'}.`, ...linhas,
+      b.nome, `${l.nome}${r.concurso ? `, concurso ${r.concurso}` : ''}`, `Resultado: ${r.dezenas.map(dd).join(' ')}`,
+      ...(r.dezenas2 ? [`2º sorteio: ${r.dezenas2.map(dd).join(' ')}`] : []), ...(r.extra ? [`${ROTULO[l.campo]}: ${r.extra.replace('-', l.campo === 'trevos' ? ' e ' : '-')}`] : []),
+      c.premiados ? `Deu ${resumo(c.grupos)} em ${b.jogos.length} ${b.jogos.length === 1 ? 'jogo' : 'jogos'}.` : `${b.jogos.length} ${b.jogos.length === 1 ? 'jogo conferido' : 'jogos conferidos'}, sem prêmio.${melhorJogo ? ` Melhor jogo: ${melhorJogo}.` : ''}`, ...linhas,
     ].join('\n');
     try {
       if (navigator.share) await navigator.share({ text: texto });
@@ -128,38 +122,30 @@ function Aberto({ b }) {
 
       {recebido && <p className="nota dono-nota">Compartilhado por {b.dono.nome}{b.dono.arroba ? `, @${b.dono.arroba}` : ''}. Você pode ver e conferir; só essa pessoa muda os jogos.</p>}
 
-      <section className="resultado" aria-label="Resultado do sorteio">
+      <section className={`resultado ${l.tipo} ${l.K > 7 || l.id === 'dupla' ? 'longo' : ''}`} aria-label="Resultado do sorteio">
         {r ? (
           <>
             <div className="resultado-topo">
               <p>
-                Resultado{r.concurso ? ` do concurso ${r.concurso}` : ''}{r.data ? `, ${r.data}` : ''}
+                {l.nome}{r.concurso ? `, concurso ${r.concurso}` : ''}{r.data ? `, ${r.data}` : ''}
                 <small>{r.fonte === 'digitado' ? `Digitado por ${recebido && b.resultado ? b.dono.nome : 'você'}` : r.fonte === 'CAIXA' ? 'Fonte: Loterias CAIXA' : `Fonte: ${r.fonte}, que republica os resultados da CAIXA`}</small>
               </p>
-              {(!recebido || !b.resultado) && <button type="button" className="botao-texto invertido" onClick={() => fazer(async () => { if (recebido) setMeuResultado(null); else await guardarResultado(b.id, null); setAgoraMesmo(false); setCasas(VAZIO); })}>Trocar resultado</button>}
+              {(!recebido || !b.resultado) && <button type="button" className="botao-texto invertido" onClick={() => fazer(async () => { if (recebido) setMeuResultado(null); else await guardarResultado(b.id, null); setAgoraMesmo(false); })}>Trocar resultado</button>}
             </div>
-            <ol className="bolas">{r.dezenas.map((n) => <li key={n}>{dd(n)}</li>)}</ol>
+            {r.dezenas2 && <h3>1º sorteio</h3>}
+            <Sorteio l={l} dezenas={r.dezenas} />
+            {r.dezenas2 && <><h3>2º sorteio</h3><Sorteio l={l} dezenas={r.dezenas2} /></>}
+            {r.extra && (l.campo === 'trevos'
+              ? <div className="sorteio-extra"><h3>Trevos</h3><ol className="bolas trevo">{trevos(r.extra).map((t) => <li key={t}>{t}</li>)}</ol></div>
+              : <p><strong>{ROTULO[l.campo]}:</strong> {r.extra}</p>)}
           </>
         ) : (
           <>
             <div className="buscar">
-              <label className="campo"><span>Concurso</span><input value={concurso} inputMode="numeric" placeholder="3100" onChange={(e) => setConcurso(e.target.value.replace(/\D/g, '').slice(0, 5))} /></label>
+              <label className="campo"><span>Concurso</span><input value={concurso} inputMode="numeric" placeholder={String(l.conc)} onChange={(e) => setConcurso(e.target.value.replace(/\D/g, '').slice(0, 5))} /></label>
               <button type="button" className="botao lima" onClick={buscar} disabled={estado === 'buscando'}><Icone nome="busca" />{estado === 'buscando' ? 'Buscando…' : 'Buscar resultado oficial'}</button>
             </div>
-            <form className="digitar" onSubmit={digitado}>
-              <fieldset>
-                <legend>Ou digite as dezenas sorteadas</legend>
-                <div className="casas">
-                  {casas.map((v, i) => (
-                    <input key={i} ref={(el) => { refs.current[i] = el; }} value={v} inputMode="numeric" aria-label={`${i + 1}ª dezena`} aria-invalid={!!casaRuim(i)}
-                      onChange={(e) => digitar(i, e.target.value)} onFocus={(e) => e.target.select()}
-                      onBlur={() => setCasas((k) => k.map((x, q) => (q === i && x.length === 1 && x !== '0' ? '0' + x : x)))}
-                      onKeyDown={(e) => { if (e.key === 'Backspace' && !v) refs.current[i - 1]?.focus(); }} />
-                  ))}
-                </div>
-              </fieldset>
-              <button type="submit" className="botao contorno">Conferir</button>
-            </form>
+            <DigitarResultado lot={b.loteria} aoEnviar={digitado} />
           </>
         )}
       </section>
@@ -170,11 +156,11 @@ function Aberto({ b }) {
       {c && (
         <section className={c.premiados ? 'placar ganhou' : 'placar'} role="status">
           <div>
-            <h2>{c.premiados ? `Deu ${resumo(c.conta)}!` : 'Nenhum jogo premiado'}</h2>
+            <h2>{c.premiados ? `Deu ${resumo(c.grupos)}!` : 'Nenhum jogo premiado'}</h2>
             <p>
               {c.premiados
                 ? `${c.premiados} de ${b.jogos.length} ${b.jogos.length === 1 ? 'jogo' : 'jogos'} com prêmio.${c.valor ? ` Pelos valores divulgados, ${reais(c.valor)} no total. Confirme o valor na lotérica.` : ''}`
-                : `${b.jogos.length} ${b.jogos.length === 1 ? 'jogo conferido' : 'jogos conferidos'}. O melhor fez ${c.maior} ${c.maior === 1 ? 'acerto' : 'acertos'}.`}
+                : `${b.jogos.length} ${b.jogos.length === 1 ? 'jogo conferido' : 'jogos conferidos'}.${melhorJogo ? ` O melhor fez ${melhorJogo}.` : ''}`}
             </p>
           </div>
           <button type="button" className="botao claro" onClick={enviarResumo}><Icone nome="dividir" />Enviar resumo</button>
@@ -192,11 +178,15 @@ function Aberto({ b }) {
       </div>
       <ul className="jogos">
         {lista.map((j) => (
-          <li key={j.id} className={j.faixa ? `jogo f${j.acertos}` : 'jogo'}>
+          <li key={j.id} className={`jogo ${j.faixa ? (j.posicao <= 1 ? 'ganhou topo' : 'ganhou') : ''} ${j.dezenas.length > 7 ? 'grande' : ''}`}>
             <span className="jogo-dono">{j.nome || `Jogo ${j.ordem}`}</span>
-            <Dezenas lista={j.dezenas} certas={j.certas} animar={agoraMesmo} />
+            <Dezenas lista={j.dezenas} certas={j.certas} animar={agoraMesmo} lot={b.loteria} extra={j.extra} extraCerto={j.extraCerto} saiu={r?.extra} />
             {j.acertos !== null && (
-              <span className="jogo-acertos">{j.faixa ? <strong>{FAIXAS[j.acertos].nome}</strong> : null}{j.acertos} {j.acertos === 1 ? 'acerto' : 'acertos'}</span>
+              <span className="jogo-acertos">
+                {j.faixa && <strong>{j.faixa.nome}</strong>}
+                {j.premios.slice(1).filter((p) => p.nome !== j.faixa.nome && !(j.dezenas.length > l.min)).map((p) => <strong key={p.nome}>{p.nome}</strong>)}
+                {detalhe(j)}
+              </span>
             )}
             {!recebido && <button type="button" className="so-icone" aria-label={`Corrigir ${j.nome || `jogo ${j.ordem}`}`} onClick={() => setEditar(j)}><Icone nome="editar" /></button>}
           </li>
@@ -204,7 +194,7 @@ function Aberto({ b }) {
       </ul>
 
       {editar && (
-        <EditarJogo jogo={editar} aoFechar={() => setEditar(null)} aoSalvar={(d) => fazer(async () => { await mudarJogo(b.id, { ...d, id: editar.id }); setEditar(null); })} />
+        <EditarJogo jogo={editar} lot={b.loteria} aoFechar={() => setEditar(null)} aoSalvar={(d) => fazer(async () => { await mudarJogo(b.id, { ...d, id: editar.id }); setEditar(null); })} />
       )}
       {dividir && <Compartilhar b={b} aoFechar={() => setDividir(false)} />}
       {apagar && recebido && (

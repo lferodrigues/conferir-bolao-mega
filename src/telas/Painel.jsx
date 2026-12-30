@@ -1,23 +1,16 @@
 import { Link } from 'react-router-dom';
 import { agora } from '../dados/firebase.js';
-import { conferirTudo, DIAS } from '../comum/conferencia.js';
+import { conferirTudo, DIAS, resumo } from '../comum/conferencia.js';
+import { loteria } from '../comum/loterias.js';
 import { useSistema } from '../Sistema.jsx';
 import Icone from '../partes/Icone.jsx';
 
 const dias = (b) => Math.max(1, Math.ceil((b.expiraEm - agora()) / 864e5));
 
-export function resumo(conta) {
-  const p = [];
-  if (conta[6]) p.push(`${conta[6]} ${conta[6] > 1 ? 'senas' : 'sena'}`);
-  if (conta[5]) p.push(`${conta[5]} ${conta[5] > 1 ? 'quinas' : 'quina'}`);
-  if (conta[4]) p.push(`${conta[4]} ${conta[4] > 1 ? 'quadras' : 'quadra'}`);
-  return p.length > 1 ? p.slice(0, -1).join(', ') + ' e ' + p.at(-1) : p[0] || '';
-}
-
 function Situacao({ b }) {
   if (!b.resultado) return <span className="selo espera">Falta conferir</span>;
-  const c = conferirTudo(b.jogos, b.resultado.dezenas);
-  return c.premiados ? <span className="selo premio">{resumo(c.conta)}</span> : <span className="selo">Conferido, sem prêmio</span>;
+  const c = conferirTudo(b.jogos, b.resultado, b.loteria);
+  return c.premiados ? <span className="selo premio">{resumo(c.grupos)}</span> : <span className="selo">Conferido, sem prêmio</span>;
 }
 
 export default function Painel() {
@@ -42,7 +35,7 @@ export default function Painel() {
                 <Link to={`/bolao/${b.id}`}>
                   <span className="bolao-nome">{b.nome}</span>
                   <span className="bolao-info">
-                    {b.concurso ? `Concurso ${b.concurso}, ` : ''}{b.jogos.length} {b.jogos.length === 1 ? 'jogo' : 'jogos'}
+                    {loteria(b.loteria).nome}{b.concurso ? `, concurso ${b.concurso}` : ''}, {b.jogos.length} {b.jogos.length === 1 ? 'jogo' : 'jogos'}
                   </span>
                   {b.dono && <span className="bolao-de"><Icone nome="grupo" tam={16} />Compartilhado por {b.dono.nome}</span>}
                   <Situacao b={b} />

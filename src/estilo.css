@@ -74,7 +74,7 @@ button.so-icone:hover { background: #e1e9fb; color: var(--texto); }
 .dz { position: relative; display: grid; place-items: center; width: 2.2em; height: 1.75em; }
 .dz.certa { font-weight: 800; }
 .caneta { position: absolute; inset: -4% -3%; width: 106%; height: 108%; overflow: visible; pointer-events: none; }
-.caneta path { fill: none; stroke: var(--caneta); stroke-width: 3.4; stroke-linecap: round; }
+.caneta path { vector-effect: non-scaling-stroke; fill: none; stroke: var(--caneta); stroke-width: 2.1px; stroke-linecap: round; }
 .caneta.animar path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: riscar .38s ease-out forwards; animation-delay: calc(var(--i) * 70ms); }
 @keyframes riscar { to { stroke-dashoffset: 0; } }
 
@@ -115,11 +115,12 @@ button.so-icone:hover { background: #e1e9fb; color: var(--texto); }
 
 .faixas { background: var(--creme); border-block: 1px solid #ece2ab; padding-block: clamp(44px, 6vw, 72px); }
 .faixas-grade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 32px clamp(24px, 4vw, 56px); }
-.faixas-grade > ul > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 14px 0; border-bottom: 2px dashed #d9cb84; }
-.faixas-grade > ul > li:first-child { padding-top: 0; }
-.faixas .dezenas { font-size: 1.4rem; }
-.faixas p { display: grid; text-align: right; line-height: 1.25; }
-.faixas strong { font-size: 1.15rem; font-weight: 800; }
+
+.faixas-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.faixas-texto { display: grid; gap: 16px; align-content: start; } .faixas-texto p { max-width: 46ch; }
+.mega-faixas > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding: 10px 0; border-bottom: 2px dashed #d9cb84; max-width: 460px; }
+.mega-faixas .dezenas { font-size: 1.15rem; } .mega-faixas strong { font-weight: 800; }
+.lista-loterias li { display: grid; grid-template-columns: 158px 1fr; gap: 4px 16px; padding: 9px 0; border-bottom: 1px solid #e3d793; line-height: 1.35; } .lista-loterias strong { font-weight: 780; }
 
 .saber { padding-block: clamp(56px, 8vw, 96px); }
 .saber-grade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 28px clamp(24px, 4vw, 56px); }
@@ -152,8 +153,8 @@ button.so-icone:hover { background: #e1e9fb; color: var(--texto); }
 .troca { text-align: center; }
 .campo { display: grid; gap: 5px; }
 .campo > span:first-child { font-weight: 620; font-size: .94rem; }
-input:not([type=file]) { width: 100%; min-height: 48px; padding: 10px 13px; border: 1.5px solid #8c99c2; border-radius: 9px; background: #fff; color: var(--texto); }
-input:focus-visible { outline: 3px solid var(--azul-vivo); outline-offset: 0; box-shadow: none; }
+select, input:not([type=file]) { width: 100%; min-height: 48px; padding: 10px 13px; border: 1.5px solid #8c99c2; border-radius: 9px; background: #fff; color: var(--texto); }
+select:focus-visible, input:focus-visible { outline: 3px solid var(--azul-vivo); outline-offset: 0; box-shadow: none; }
 .com-botao { position: relative; } .com-botao input { padding-right: 88px; } .com-botao .botao-texto { position: absolute; right: 6px; top: 2px; }
 
 .aviso { display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 9px; font-size: .94rem; line-height: 1.4; }
@@ -207,7 +208,7 @@ progress::-webkit-progress-bar { background: #dbe4f8; } progress::-webkit-progre
 .pagina .aviso { margin-block: 4px 10px; }
 .lido { display: grid; grid-template-columns: minmax(0, 250px) auto minmax(110px, 1fr) auto; gap: 8px 14px; align-items: center; padding: 10px 0; border-top: 1px dashed var(--linha); }
 .lido .dezenas { font-size: 1.05rem; flex-wrap: nowrap; }
-.lido:not(:has(.recorte)) .dezenas { grid-column: 1 / 3; flex-wrap: wrap; }
+.lido:not(:has(.recorte)) .jogo-numeros { grid-column: 1 / 3; } .lido:not(:has(.recorte)) .dezenas { flex-wrap: wrap; }
 .lido:has(.dz:nth-child(7)) .dezenas { flex-wrap: wrap; }
 .recorte { border: 1px solid var(--linha); border-radius: 6px; background: #fff; max-height: 74px; object-fit: contain; }
 .modal .recorte { width: 100%; max-height: 90px; }
@@ -245,8 +246,36 @@ progress::-webkit-progress-bar { background: #dbe4f8; } progress::-webkit-progre
 .jogo-dono { font-weight: 620; overflow-wrap: anywhere; }
 .jogo-acertos { text-align: right; color: var(--suave); font-size: .94rem; }
 .jogo-acertos strong { display: block; font-size: 1.1rem; font-weight: 820; }
-.jogo.f4, .jogo.f5, .jogo.f6 { background: #effbdf; } .jogo.f5 { background: #ddf8bb; } .jogo.f6 { background: #c6f58c; }
-.jogo.f4 .jogo-acertos, .jogo.f5 .jogo-acertos, .jogo.f6 .jogo-acertos { color: var(--noite); }
+.jogo.ganhou { background: #e6fac9; } .jogo.topo { background: #c6f58c; } .jogo.ganhou .jogo-acertos { color: var(--noite); }
+
+/* Loterias: escolha, extras e formatos de jogo */
+select { font: inherit; cursor: pointer; } select:disabled { opacity: 1; background: #eef2fb; cursor: default; }
+.escolha { width: auto !important; min-height: 40px !important; padding: 4px 10px !important; font-weight: 650; }
+.qual { display: flex; align-items: center; gap: 10px; font-weight: 620; }
+.pagina header { padding-block: 4px; }
+.jogo-numeros { display: grid; gap: 4px; min-width: 0; }
+.extra { display: flex; align-items: center; gap: 6px; font-size: .92rem; color: var(--suave); padding-left: 8px; } .extra .dezenas { font-size: 1.02rem !important; } .extra .dz { width: 1.9em; color: var(--texto); } .extra.certo { color: var(--verde); font-weight: 750; }
+.grande .dezenas { font-size: 1rem !important; flex-wrap: wrap !important; } .lido.grande { grid-template-columns: minmax(0, 1fr) minmax(120px, 200px) auto; } .lido.grande .recorte, .lido.grande .jogo-numeros { grid-column: 1 / -1; } .lido.grande .recorte { max-height: 180px; }
+.colunas .dz { width: auto; min-width: 2em; padding-inline: .35em; border-left: 1px solid var(--linha); } .colunas .dz:first-child { border: 0; }
+.palpites .dezenas { gap: 4px; } .palpites .dz { height: 2.5em; width: auto; min-width: 2.3em; padding: .75em .3em 0; border: 1px solid var(--linha); border-radius: 5px; } .palpites .dz small, .bolas small { position: absolute; top: 3px; left: 0; right: 0; text-align: center; font-size: .58em; font-weight: 500; font-stretch: 100%; color: var(--suave); }
+.palpites .caneta { display: none; } .palpites .dz.certa { background: var(--verde); border-color: var(--verde); color: #fff; } .palpites .dz.certa small { color: #d9f5df; }
+.bilhete .dz { width: auto; padding-inline: .5em; } .bilhete .dezenas { letter-spacing: .06em; }
+.bolas.palpites li { position: relative; border-radius: 9px; padding-top: 10px; } .bolas.palpites small, .bolas.bilhete small { color: #d9f5df; }
+.bolas.bilhete li { position: relative; width: auto; border-radius: 9px; padding: 12px 14px 0; letter-spacing: .05em; }
+.bolas.trevo li { background: #fff; color: var(--verde); box-shadow: none; } .sorteio-extra { display: flex; align-items: center; gap: 14px; }
+.resultado h3 { font-size: 1rem; margin-bottom: -10px; } .sorteio-extra h3 { margin: 0; }
+.resultado.longo:has(.buscar), .resultado.palpites:has(.buscar), .resultado.bilhete:has(.buscar) { grid-template-columns: minmax(0, 1fr); }
+.resultado.longo .casas { flex-wrap: wrap; max-width: 600px; } .casas.largas { flex-wrap: wrap; } .casas.largas input { width: 112px; }
+.digitar .aviso { width: 100%; } .resultado select { min-width: 170px; }
+.opcoes { display: flex; gap: 6px; } .trevos > span:first-child { font-weight: 620; font-size: .94rem; }
+.opcoes button, .partidas button { width: 44px; height: 46px; border: 1.5px solid #8c99c2; border-radius: 9px; background: #fff; color: var(--texto); font-weight: 750; } .opcoes button[aria-pressed=true] { background: var(--verde); border-color: var(--verde); color: #fff; }
+.claro .opcoes button[aria-pressed=true], .partidas button[aria-pressed=true] { background: var(--lima); border-color: var(--lima); color: var(--noite); }
+.partidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 18px; width: min(1040px, 100%); } .partidas div { display: flex; align-items: center; gap: 6px; } .partidas b { width: 1.6em; }
+.digitar:has(.partidas) fieldset { width: 100%; }
+
+/* Marca do desenvolvedor */
+.dev { color: inherit !important; display: block; } .dev-marca { display: block; width: 240px; aspect-ratio: 529 / 278; background: currentColor; -webkit-mask: url(/marca-felipe-rodrigues.svg) center / contain no-repeat; mask: url(/marca-felipe-rodrigues.svg) center / contain no-repeat; }
+.rodape .dev { color: #fff !important; } .rodape.curto .dev { color: var(--texto) !important; } .acesso .rodape.curto .dev { color: #fff !important; } .rodape.curto .dev-marca { width: 118px; }
 
 /* Perfil e compartilhamento */
 .com-arroba { position: relative; display: block; } .com-arroba::before { content: '@'; position: absolute; left: 13px; top: 11px; font-weight: 700; color: var(--suave); } .com-arroba input { padding-left: 34px !important; }
@@ -300,6 +329,11 @@ progress::-webkit-progress-bar { background: #dbe4f8; } progress::-webkit-progre
 .volante button[aria-pressed=true]::before, .volante button[aria-pressed=true]::after { opacity: 0; }
 .volante-conta { font-weight: 650; text-align: center; }
 
+.volante.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.volante.cinco button { aspect-ratio: auto; min-height: 44px; }
+.volante.sete { grid-template-columns: repeat(7, minmax(0, 1fr)); } .volante.sete > div { display: grid; gap: 2px; text-align: center; } .volante.sete button { aspect-ratio: auto; min-height: 34px; }
+.volante.palpites { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 22px; } .volante.palpites > div { display: grid; grid-template-columns: 1.8em repeat(3, 1fr); align-items: center; } .volante.palpites button { aspect-ratio: auto; min-height: 36px; }
+
 /* Câmera */
 .camera { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; overflow: hidden; }
 .camera video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
@@ -319,7 +353,7 @@ progress::-webkit-progress-bar { background: #dbe4f8; } progress::-webkit-progre
 
 @media (max-width: 1000px) {
   .lido { grid-template-columns: minmax(0, 1fr) auto; } .lido .recorte { grid-column: 1 / -1; justify-self: start; max-height: 84px; }
-  .lido .dezenas, .lido:not(:has(.recorte)) .dezenas { grid-column: 1 / -1; } .lido-botoes { justify-self: end; }
+  .lido .jogo-numeros, .lido:not(:has(.recorte)) .jogo-numeros { grid-column: 1 / -1; } .lido-botoes { justify-self: end; }
   .resultado:has(.buscar) { grid-template-columns: 1fr; align-items: start; }
 }
 @media (max-width: 860px) {
@@ -336,16 +370,16 @@ progress::-webkit-progress-bar { background: #dbe4f8; } progress::-webkit-progre
   .heroi-texto .botao { width: 100%; }
   .recibo { padding-inline: 14px; } .recibo .dezenas { font-size: 1.08rem; }
   .como-passos img { width: min(100%, 330px); margin-inline: auto; }
-  .faixas .dezenas { font-size: 1.15rem; } .faixas p { text-align: left; }
   .saber dl { grid-template-columns: 1fr; gap: 22px; }
   .bolas li { width: 44px; height: 44px; font-size: 1.08rem; } .bolas { gap: 6px; }
   .cabeca .acoes { width: 100%; } .cabeca .acoes .botao { flex: 1; padding-inline: 12px; }
   .boloes a { grid-template-columns: 1fr; } .boloes .selo, .boloes .bolao-prazo, .bolao-info, .bolao-de { grid-column: 1; grid-row: auto; justify-self: start; text-align: left; margin-top: 3px; }
   .entrada .botao { width: 100%; } .entrada .acoes { width: 100%; }
   .buscar { display: grid; grid-template-columns: 92px 1fr; } .resultado .campo input { width: 100%; } .buscar .botao { padding-inline: 10px; }
-  .digitar { display: grid; } .casas { display: grid; grid-template-columns: repeat(6, 1fr); } .casas input { width: 100%; }
-  .jogo { grid-template-columns: 1fr auto; padding: 12px 6px 12px 14px; } .jogo .dezenas { grid-column: 1 / -1; grid-row: 2; font-size: 1.14rem; } .jogo-acertos { grid-column: 1; grid-row: 3; text-align: left; } .jogo-acertos strong { display: inline; margin-right: 8px; } .jogo .so-icone { grid-column: 2; grid-row: 1; margin-block: -6px; }
+  .digitar { display: grid; grid-template-columns: minmax(0, 1fr); } .casas { display: grid; grid-template-columns: repeat(6, 1fr); } .casas input { width: 100%; } .colunas .casas { grid-template-columns: repeat(7, 1fr); } .casas.largas { grid-template-columns: 1fr 1fr; }
+  .jogo { grid-template-columns: 1fr auto; padding: 12px 6px 12px 14px; } .jogo .jogo-numeros { grid-column: 1 / -1; grid-row: 2; } .jogo .dezenas { font-size: 1.14rem; } .jogo-acertos { grid-column: 1; grid-row: 3; text-align: left; } .jogo-acertos strong { display: inline-block; margin-right: 8px; } .jogo .so-icone { grid-column: 2; grid-row: 1; margin-block: -6px; }
   .modal-miolo { padding: 14px 16px 18px; } .modal .acoes .botao { flex: 1; }
+  .volante.palpites { gap: 2px 10px; } .faixas-grade { gap: 28px; } .lista-loterias li { grid-template-columns: 1fr; gap: 0; }
   .volante { padding: 5px; gap: 0; } .volante button { font-size: .8rem; min-height: 40px; aspect-ratio: auto; }
   .rodape.curto .rodape-texto { display: grid; }
 }

@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Confere-Mega",
   "short_name": "Confere-Mega",
-  "description": "Confira os jogos da Mega-Sena pelo PDF ou pela foto do comprovante.",
+  "description": "Confira jogos de todas as loterias da CAIXA pelo PDF ou pela foto do comprovante.",
   "lang": "pt-BR",
   "start_url": "/painel",
   "scope": "/",

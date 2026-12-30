@@ -1,5 +1,5 @@
 // Deixa o app instalável e abre mesmo sem internet.
-const CACHE = 'confere-mega-v2';
+const CACHE = 'confere-mega-v3';
 const BASE = ['/', '/manifest.webmanifest', '/logo.webp', '/icones/icone-192.png'];
 
 self.addEventListener('install', (e) => {
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Arquivos com nome único ou que não mudam: cache primeiro.
-  if (/^\/(assets|ocr|icones|telas)\//.test(url.pathname) || url.pathname === '/logo.webp') {
+  if (/^\/(assets|ocr|icones|telas)\//.test(url.pathname) || ['/logo.webp', '/marca-felipe-rodrigues.svg'].includes(url.pathname)) {
     e.respondWith(
       caches.match(e.request).then((achado) => achado || fetch(e.request).then((r) => {
         if (r.ok) { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copia)); }

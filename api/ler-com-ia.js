@@ -2,16 +2,22 @@
 // Reforço opcional: lê fotos difíceis e nomes escritos à mão no volante.
 // A chave do Groq fica só no servidor e a rota exige login.
 import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { LOTERIAS, MESES, concursosPossiveis, semAcento } from '../src/comum/loterias.js';
+import { jogoValido, trevos } from '../src/comum/conferencia.js';
 
 const PROJETO = process.env.FIREBASE_PROJECT_ID || 'confere-mega-sena';
 const CHAVES = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
 
-const PEDIDO = `A imagem mostra um comprovante de aposta da Mega-Sena e, às vezes, o volante de papel ao lado.
-Leia SOMENTE os jogos impressos no comprovante (linhas A, B, C...). Se não houver comprovante, leia as marcações de caneta no volante.
-O zero do comprovante é cortado por um traço. Cada jogo tem de 6 a 20 dezenas diferentes, de 1 a 60, em ordem crescente.
+const PEDIDO = `A imagem mostra um comprovante de aposta das Loterias CAIXA e, às vezes, o volante de papel ao lado.
+Descubra a loteria e leia SOMENTE os jogos impressos no comprovante (linhas A, B, C...). Se não houver comprovante, leia as marcações de caneta no volante.
+O zero do comprovante é cortado por um traço. Um jogo pode ocupar mais de uma linha impressa.
+Use estes códigos em "loteria" e este formato em "dezenas" (sempre textos):
+mega: 6 a 20 números de 01 a 60. lotofacil: 15 a 20 números de 01 a 25. quina: 5 a 15 números de 01 a 80. lotomania: 50 números de 00 a 99. dupla (Dupla Sena): 6 a 15 números de 01 a 50.
+timemania: 10 números de 01 a 80, com o Time do Coração em "extra". diadesorte: 7 a 15 números de 01 a 31, com o mês em "extra". milionaria (+Milionária): 6 a 12 números de 01 a 50, com os trevos em "extra", como "1-6".
+supersete: 7 textos, um por coluna, com os dígitos marcados, como "8" ou "87". loteca: 14 textos, um por partida, com "1" (coluna 1), "X" (empate), "2" (coluna 2) ou combinações na ordem 1X2, como "1X". federal: 1 texto com o número do bilhete.
 Se houver um nome escrito à mão na borda do volante, informe em "nome". Se não houver, use null.
-Não invente: se uma dezena estiver ilegível, deixe o jogo de fora.
-Responda só com JSON: {"concurso": 3100, "nome": "MARIA", "jogos": [[1,2,3,4,5,6]]}`;
+Não invente: se algo estiver ilegível, deixe o jogo de fora.
+Responda só com JSON: {"loteria": "mega", "concurso": 3100, "nome": "MARIA", "jogos": [{"dezenas": ["01","02","03","04","05","06"], "extra": null}]}`;
 
 async function perguntar(imagem, extra) {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -33,13 +39,17 @@ async function perguntar(imagem, extra) {
 export function limparResposta(texto) {
   const semPensar = String(texto).replace(/<think>[\s\S]*?<\/think>/g, '');
   const j = JSON.parse(semPensar.slice(semPensar.indexOf('{'), semPensar.lastIndexOf('}') + 1));
-  const jogos = (Array.isArray(j.jogos) ? j.jogos : [])
-    .map((d) => (Array.isArray(d) ? [...new Set(d.map(Number))].sort((a, b) => a - b) : []))
-    .filter((d) => d.length >= 6 && d.length <= 20 && d.every((n) => Number.isInteger(n) && n >= 1 && n <= 60))
-    .slice(0, 30);
+  const l = LOTERIAS.find((x) => x.id === j.loteria) || LOTERIAS[0];
+  const jogos = (Array.isArray(j.jogos) ? j.jogos : []).slice(0, 30).map((g) => {
+    const bruto = (Array.isArray(g) ? g : g?.dezenas) || [];
+    const dezenas = l.tipo === 'numeros' ? [...new Set(bruto.map(Number))].sort((a, b) => a - b) : bruto.map((x) => String(x).toUpperCase().trim());
+    const cru = typeof g?.extra === 'string' ? g.extra.trim().slice(0, 40) : '';
+    const extra = !l.campo ? '' : l.campo === 'trevos' ? [...new Set(trevos(cru))].sort().join('-') : l.campo === 'mes' ? MESES.find((m) => semAcento(m) === semAcento(cru)) || '' : cru;
+    return { dezenas, extra };
+  }).filter((g) => jogoValido(g, l.id));
   const nome = typeof j.nome === 'string' ? j.nome.trim().slice(0, 60) : '';
-  const concurso = Number.isInteger(Number(j.concurso)) && Number(j.concurso) >= 2500 && Number(j.concurso) <= 5999 ? Number(j.concurso) : null;
-  return { jogos, nome, concurso };
+  const [a, b] = concursosPossiveis(l), c = Number(j.concurso);
+  return { loteria: l.id, jogos, nome, concurso: Number.isInteger(c) && c >= a && c <= b ? c : null };
 }
 
 export default async function handler(req, res) {

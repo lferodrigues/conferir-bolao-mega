@@ -2,7 +2,9 @@
 
 # Confere-Mega
 
-Confira os jogos da Mega-Sena pelo PDF ou pela foto dos recibos. O sistema lê as dezenas, busca o resultado oficial e mostra, jogo por jogo, quem fez **quadra** (4 acertos), **quina** (5) ou **sena completa** (6).
+Confira jogos de todas as loterias da CAIXA pelo PDF ou pela foto dos recibos. O sistema lê os números, busca o resultado oficial e mostra, jogo por jogo, quais ganharam. Na Mega-Sena: **quadra** (4 acertos), **quina** (5) ou **sena completa** (6).
+
+<p align="center"><a href="https://feliperodrigues.net"><img src=".github/marca-felipe-rodrigues.svg" alt="Felipe Rodrigues, analista de sistemas e segurança da informação" width="230"></a></p>
 
 Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](https://feliperodrigues.net)
 
@@ -20,6 +22,18 @@ Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](http
 - Login com Google ou com e-mail e senha.
 - PWA: instala no celular e no computador, com pop-up próprio.
 
+## Loterias aceitas
+
+| Loteria | Leitura do recibo | Ganha com |
+| --- | --- | --- |
+| Mega-Sena, Lotofácil, Quina, Lotomania, Dupla Sena | automática | todas as faixas da CAIXA; na Dupla Sena, nos dois sorteios |
+| +Milionária, Dia de Sorte, Timemania | automática para os números; trevos, mês e time são informados na revisão | números e extras |
+| Super Sete, Loteca, Loteria Federal | digitada, ou com a IA (opcional) | colunas, partidas, prêmios principais e derivados |
+
+O sistema descobre a loteria pela quantidade de números, pelo valor pago e pelo concurso impresso. Dá para trocar na revisão. Se um PDF tiver recibos de loterias diferentes, cada uma vira um bolão.
+
+O leitor foi conferido com recibos reais só da **Mega-Sena**. Nas outras loterias, os testes usam recibos simulados com a mesma fonte.
+
 ## Como colocar no ar
 
 ### 1. Firebase (obrigatório)
@@ -30,7 +44,7 @@ No [console do Firebase](https://console.firebase.google.com/project/confere-meg
 2. **Authentication > Configurações > Domínios autorizados**: adicione o endereço do site no Vercel (por exemplo, `conferir-bolao-mega.vercel.app`) e o seu domínio próprio, se tiver.
 3. **Realtime Database > Regras**: apague o que estiver lá, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
 
-**Atualizou o projeto? Refaça o passo 3.** O @ e o compartilhamento só funcionam com a versão mais nova das regras.
+**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
 
 Sem o passo 3, o banco fica fechado para todos ou aberto para qualquer pessoa, dependendo de como foi criado.
 
@@ -69,8 +83,8 @@ npm run build
 
 ## Como a leitura funciona
 
-1. PDF com texto: as dezenas são extraídas direto.
-2. PDF escaneado ou foto: `src/leitor/recibo.js` procura as linhas de dezenas pelo espaçamento e lê cada dígito com uma rede neural pequena (cerca de 14 KB), treinada para a fonte larga do terminal da lotérica. Funciona com o recibo de cabeça para baixo, deitado ou levemente torto.
+1. PDF com texto: os números são extraídos direto.
+2. PDF escaneado ou foto: `src/leitor/recibo.js` procura as linhas de dezenas pelo espaçamento e lê cada dígito com uma rede neural pequena (cerca de 14 KB), treinada para a fonte larga do terminal da lotérica. Funciona com o recibo de cabeça para baixo, deitado ou levemente torto. Depois, `src/leitor/interpretar.js` junta as linhas em jogos e descobre a loteria.
 3. Se não achar um recibo, usa o Tesseract, que lê o comprovante do app e listas impressas.
 4. Só se a pessoa tocar em "Reler com IA", a imagem daquela página é enviada ao Groq.
 
