@@ -100,7 +100,7 @@ function Termos() {
       <h2>6. A conferência pode errar</h2>
       <p>A leitura de fotos e PDFs pode falhar, e a fonte do resultado pode atrasar ou sair do ar. Compare os números lidos com o recibo antes de salvar. Nunca jogue fora um recibo só porque o site mostrou “sem prêmio”. Atenção ao prazo da CAIXA para receber o prêmio, impresso no recibo.</p>
       <h2>7. Vandinho e a leitura com IA</h2>
-      <p>O Vandinho é uma inteligência artificial e pode errar. Ele explica regras e probabilidades; não prevê resultados nem recomenda apostas.</p>
+      <p>O Vandinho é uma inteligência artificial e pode errar. Ele explica como usar o site, as regras e as probabilidades; não vê a sua conta, não prevê resultados nem recomenda apostas.</p>
       <h2>8. Por quanto tempo os jogos ficam</h2>
       <p>Cada bolão, com os seus recibos, fica disponível por 90 dias e depois é apagado. Você pode excluir antes. Guarde sempre o recibo original: a cópia digital não serve para receber prêmio.</p>
       <h2>9. Responsabilidade</h2>

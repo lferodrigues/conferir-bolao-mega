@@ -311,6 +311,19 @@ select { font: inherit; cursor: pointer; } select:disabled { opacity: 1; backgro
 .conversa form { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--linha); }
 .conversa .miudo { padding: 0 20px 14px; }
 
+.fala-ir { display: flex; width: fit-content; align-items: center; min-height: 36px; margin-top: 8px; padding: 4px 13px; border-radius: 7px; background: var(--azul); color: #fff; font-weight: 620; text-decoration: none; } .fala-ir:hover { background: #0a3fc4; }
+
+/* Vandinho no canto de todas as telas */
+.vandinho-botao { position: fixed; z-index: 12; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; height: 52px; padding: 4px 18px 4px 8px; border: 2px solid #fff; border-radius: 99px; background: var(--azul); color: #fff; font-weight: 650; font-size: .95rem; box-shadow: 0 5px 18px rgba(5, 11, 51, .32); }
+.vandinho-botao:hover { background: #0a3fc4; } .vandinho-botao svg { width: 44px; height: 40px; }
+.vandinho-janela { position: fixed; z-index: 13; right: 18px; bottom: 18px; width: 384px; height: min(580px, 100dvh - 36px); display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid var(--linha); border-radius: 14px; box-shadow: 0 16px 48px rgba(5, 11, 51, .32); font-size: 15px; }
+.vandinho-janela > header { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; background: var(--azul); color: #fff; } .vandinho-janela > header svg:not(.icone) { width: 46px; height: 42px; flex: none; } .vandinho-janela > header p { flex: 1; line-height: 1.25; } .vandinho-janela > header small { display: block; color: #dfe9ff; font-size: .85em; } .vandinho-janela > header .so-icone { color: #fff; } .vandinho-janela > header .so-icone:hover { background: rgba(255, 255, 255, .15); }
+.vandinho-janela .conversa { flex: 1; min-height: 0; border-radius: 0; } .vandinho-janela .falas { height: auto; min-height: 0; padding: 14px; gap: 10px; } .vandinho-janela .fala { font-size: .96em; padding: 9px 13px; }
+.vandinho-janela .sugestoes { padding: 0 14px 10px; gap: 6px; } .vandinho-janela .sugestoes button { min-height: 36px; padding: 5px 11px; border-width: 1px; font-size: .9em; }
+.vandinho-janela form { padding: 10px 14px; gap: 8px; } .vandinho-janela form input { min-height: 40px; } .vandinho-janela form .botao { min-height: 40px; padding: 6px 13px; } .vandinho-janela .miudo { padding: 0 14px 10px; font-size: .78em; line-height: 1.35; }
+body:has(.cookies, .vandinho-janela) .vandinho-botao, body:has(.cookies) .vandinho-janela, body.travado .vandinho-botao { display: none; }
+.rodape { padding-bottom: 84px; } .rodape.curto { padding-bottom: 14px; } .rodape.curto .rodape-linha { padding-right: max(20px, 170px - (100vw - 1160px) / 2); } .acesso .rodape.curto .rodape-linha { padding-right: 150px; }
+
 /* Guias do sistema */
 .app-topo-linha { gap: 6px 20px; }
 .guias { display: flex; gap: 4px; margin-right: auto; align-self: stretch; }
@@ -465,6 +478,8 @@ html:has(.app, .acesso, .legal) { font-size: 15px; --alto: 38px; }
   .acesso-miolo { padding-top: 20px; } .acesso .folha { margin-block: 0 auto; }
 }
 @media (max-width: 640px) {
+  .vandinho-janela { inset: auto 0 0; width: auto; height: min(88dvh, 640px); border-radius: 14px 14px 0 0; border-width: 0; padding-bottom: env(safe-area-inset-bottom); font-size: 16px; }
+  .vandinho-botao { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); height: 48px; padding-right: 14px; font-size: .9rem; } .rodape.curto { padding-bottom: 76px; } .rodape.curto .rodape-linha, .acesso .rodape.curto .rodape-linha { padding-right: 0; }
   :root, html:has(.app, .acesso, .legal) { font-size: 16px; --alto: 44px; }
   .rodape-linha { gap: 8px 24px; } .conta { padding-right: 0; } .arquivos li { flex-wrap: wrap; } .arquivo-nome { flex-basis: calc(100% - 60px); } .arquivos li .botao { flex: 1; }
   .filtros button, .permissoes button { min-height: 42px; } .app .casas input { width: 100%; }

@@ -1,7 +1,7 @@
 // O que o site usa, em um só lugar: a política, o cadastro, o aviso de cookies e
 // a tela "Meus dados" leem daqui. Mudou o tratamento de dados? Atualize os textos
 // e a VERSAO: todo mundo vê o aviso e aceita de novo.
-export const VERSAO = '2026-12-30.2';
+export const VERSAO = '2026-12-30.3';
 export const VERSAO_TEXTO = '30 de dezembro de 2026';
 export const RESPONSAVEL = 'Felipe Rodrigues';
 export const CONTATO = 'contato@feliperodrigues.net';
@@ -18,7 +18,7 @@ export const DADOS = [
   { o: 'Cópia dos recibos (PDF e fotos)', para: 'Deixar você baixar o recibo depois. O recibo pode mostrar nome, CPF e conta bancária. Ao salvar, desmarque “Guardar os recibos” se não quiser.', base: 'Execução do serviço que você pediu (art. 7º, V)', prazo: '90 dias, ou antes se você apagar', necessario: false },
   { o: 'Foto de perfil', para: 'Mostrar quem é você nos bolões compartilhados. Só existe se você colocar uma.', base: 'Execução do serviço (art. 7º, V)', prazo: 'Até você remover a foto ou excluir a conta', necessario: false },
   { o: 'Imagem do recibo enviada à IA', para: 'Ler uma foto difícil. Só acontece quando você toca em “Reler com IA”. Sem esse toque, a Groq não recebe nada.', base: 'Atender ao seu pedido (art. 7º, V)', prazo: 'O site não guarda. A Groq pode reter por até 30 dias para investigar falhas e abuso', necessario: false },
-  { o: 'Perguntas ao Vandinho', para: 'Responder à sua dúvida com inteligência artificial.', base: 'Atender ao seu pedido (art. 7º, V)', prazo: 'O site não guarda. A Groq pode reter por até 30 dias para investigar falhas e abuso', necessario: false },
+  { o: 'Perguntas ao Vandinho', para: 'Responder à sua dúvida com inteligência artificial. Vão a pergunta, o trecho recente da conversa e o nome da tela em que você está, sem o seu nome, o seu e-mail ou os seus jogos.', base: 'Atender ao seu pedido (art. 7º, V)', prazo: 'O site não guarda. A Groq pode reter por até 30 dias para investigar falhas e abuso', necessario: false },
   { o: 'Estatísticas de uso', para: 'Saber quais telas são usadas e em que tipo de aparelho, com o Google Analytics.', base: 'Seu consentimento (art. 7º, I)', prazo: 'Até você desligar; os cookies duram até 2 anos', necessario: false },
 ];
 
@@ -28,7 +28,7 @@ export const COOKIES = [
   { nome: 'firebase:host e firebase:previous_websocket_failure', tipo: 'Armazenamento local', quem: 'Confere-Mega (Firebase)', para: 'Lembrar o melhor caminho até o banco de dados.', prazo: 'Até você limpar o navegador', necessario: true },
   { nome: 'cm-cookies', tipo: 'Armazenamento local', quem: 'Confere-Mega', para: 'Lembrar esta escolha de cookies.', prazo: 'Até você limpar o navegador', necessario: true },
   { nome: 'cm-instalar-depois', tipo: 'Armazenamento local', quem: 'Confere-Mega', para: 'Não repetir o convite de instalar o app por 7 dias.', prazo: 'Até você limpar o navegador', necessario: true },
-  { nome: 'confere-mega-v5', tipo: 'Cache do app', quem: 'Confere-Mega', para: 'Abrir rápido e funcionar sem internet. Guarda só arquivos do site.', prazo: 'Até a próxima versão', necessario: true },
+  { nome: 'confere-mega-v6', tipo: 'Cache do app', quem: 'Confere-Mega', para: 'Abrir rápido e funcionar sem internet. Guarda só arquivos do site.', prazo: 'Até a próxima versão', necessario: true },
   { nome: 'keyval-store', tipo: 'Banco do navegador', quem: 'Confere-Mega', para: 'Guardar o leitor de texto usado em algumas fotos. Não guarda as fotos.', prazo: 'Até você limpar o navegador', necessario: true },
   { nome: 'Cookies da Conta Google', tipo: 'Cookies de terceiro', quem: 'Google', para: 'Fazer o login, se você escolher “Continuar com o Google”.', prazo: 'Definido pelo Google', necessario: true },
   { nome: '_ga e _ga_M6MZGGWSMW', tipo: 'Cookies', quem: 'Google Analytics', para: 'Contar visitas e telas usadas.', prazo: 'Até 2 anos', necessario: false },

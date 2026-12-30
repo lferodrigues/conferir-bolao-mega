@@ -10,6 +10,7 @@ import {
 import {
   getDatabase, ref, get, set, update, push, remove, onValue, serverTimestamp, connectDatabaseEmulator,
 } from 'firebase/database';
+import { limparConversa } from './conversa.js';
 import { paraWebp } from './imagem.js';
 import { PRAZO, deTexto, paraTexto } from '../comum/conferencia.js';
 import { VERSAO } from '../comum/privacidade.js';
@@ -125,7 +126,7 @@ export async function entrarComGoogle(aceitou = false) {
   }
 }
 export const esqueciSenha = (email) => sendPasswordResetEmail(auth, email);
-export const sair = () => signOut(auth);
+export const sair = () => { limparConversa(); return signOut(auth); };
 export const token = () => auth.currentUser?.getIdToken();
 
 export const usaSenha = () => auth.currentUser.providerData.some((p) => p.providerId === 'password');
@@ -142,6 +143,7 @@ export async function apagarConta(senha) {
   const meu = (await get(ref(db, `publico/${u.uid}`)).catch(() => null))?.val();
   if (meu) await update(ref(db), { [`publico/${u.uid}`]: null, [`arrobas/${meu.arroba}`]: null });
   await remove(ref(db, `usuarios/${u.uid}`));
+  limparConversa();
   await deleteUser(u);
 }
 

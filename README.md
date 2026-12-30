@@ -21,7 +21,7 @@ Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](http
 - Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem compartilha decide se a outra pessoa pode **apenas visualizar** ou também **adicionar**, **editar** e **remover** jogos e **baixar** os recibos.
 - Aba **Meus jogos** com tudo em um lugar: feitos por você, compartilhados com você (e por quem) e os que você compartilhou.
 - Privacidade conforme a LGPD: aceite no cadastro, aviso de cookies a cada login e tela **Meus dados** para ver, baixar e excluir tudo.
-- **Vandinho**, a inteligência artificial da página inicial, tira dúvidas sobre regras, preços e probabilidade das loterias da CAIXA. Ele não fala de outro assunto.
+- **Vandinho**, a inteligência artificial do site, está na página inicial e em um botão em todas as telas. Ensina a usar o Confere-Mega e tira dúvidas sobre regras, preços e probabilidade das loterias da CAIXA. Ele não fala de outro assunto.
 - Login com Google ou com e-mail e senha.
 - PWA: instala no celular e no computador, com pop-up próprio.
 
@@ -97,7 +97,9 @@ O leitor procura o **recibo impresso**. O volante preenchido à caneta não é l
 
 ## Como o Vandinho funciona
 
-As probabilidades são calculadas em `src/comum/loterias.js`, não pela IA. A rota `/api/vandinho` manda para o Groq só os fatos da loteria perguntada e a instrução de não sair do assunto. Sem `GROQ_API_KEY`, ou se o Groq falhar, ele responde às perguntas mais comuns com o próprio cálculo.
+O que ele sabe sobre o site está em `src/comum/ajuda.js`: assuntos, respostas, para onde levar a pessoa e as sugestões de cada tela. **Mudou uma tela ou o nome de um botão? Atualize esse arquivo.** Ele não tem acesso à conta nem aos jogos de ninguém.
+
+As probabilidades são calculadas em `src/comum/loterias.js`, não pela IA. A rota `/api/vandinho` manda para o Groq só a ajuda e os fatos ligados à pergunta, o nome da tela e a instrução de não sair do assunto. Sem `GROQ_API_KEY`, ou se o Groq falhar, ele responde às perguntas mais comuns com o próprio cálculo.
 
 A rota é aberta a visitantes, então tem limites: só aceita chamadas do próprio site, perguntas de até 400 letras e 15 perguntas a cada 5 minutos por endereço de internet. Esse último limite vale por instância do servidor; para uma trava mais forte, defina também um limite de gasto na conta do Groq.
 
@@ -150,7 +152,7 @@ Na conta do Groq, ative **Zero Data Retention** em *Data Controls* para que ele 
 api/                  rotas do Vercel: resultado, Vandinho, leitura com IA, limpeza
 database.rules.json   regras de segurança do banco
 public/               logo, ícones, manifesto, service worker e telas da landing page
-src/comum/            conferência, probabilidades, Vandinho e resultados
+src/comum/            conferência, probabilidades, Vandinho, ajuda do site e resultados
 src/dados/            Firebase, resultado e IA
 src/leitor/           leitura de PDF e foto
 src/partes/           câmera, perfil, recibos, compartilhamento, permissões, cookies, Vandinho e outras peças

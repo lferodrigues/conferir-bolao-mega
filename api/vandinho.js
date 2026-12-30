@@ -1,7 +1,8 @@
-// POST /api/vandinho  { mensagens: [{ role: 'user' | 'assistant', content }] }
-// Conversa aberta na página inicial, por isso com limites contra abuso.
+// POST /api/vandinho  { mensagens: [{ role: 'user' | 'assistant', content }], tela }
+// Conversa aberta em todas as telas, com ou sem login, por isso com limites contra abuso.
 import { consultar } from '../src/comum/resultado.js';
 import { dd } from '../src/comum/conferencia.js';
+import { TELAS } from '../src/comum/ajuda.js';
 import { entender, loteria, semAcento } from '../src/comum/loterias.js';
 import { instrucoes, limparTexto, responderLocal } from '../src/comum/vandinho.js';
 
@@ -64,15 +65,16 @@ export default async function handler(req, res) {
   const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'sem-ip';
   if (passouDoLimite(ip)) return res.status(429).json({ erro: 'Muitas perguntas seguidas. Espere uns minutos e volte.' });
 
+  const tela = Object.hasOwn(TELAS, req.body.tela) ? req.body.tela : 'inicio';
   const recentes = lista.slice(-7).map((m) => ({ role: m.role, content: m.content.slice(0, m.role === 'user' ? 400 : 900) }));
   const anterior = lista.filter((m) => m.role === 'user').slice(-4, -1).map((m) => m.content).join(' ');
 
   if (process.env.GROQ_API_KEY) {
     const hoje = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const mensagens = [{ role: 'system', content: instrucoes(recentes, { hoje, resultado: await ultimoSorteio(pergunta) }) }, ...recentes];
+    const mensagens = [{ role: 'system', content: instrucoes(recentes, { hoje, tela, resultado: await ultimoSorteio(pergunta) }) }, ...recentes];
     for (const modelo of [process.env.GROQ_MODELO_VANDINHO || 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']) {
       try { return res.status(200).json({ texto: await perguntar(modelo, mensagens), origem: 'ia' }); } catch (e) { console.error('vandinho', modelo, e.message); }
     }
   }
-  return res.status(200).json({ texto: responderLocal(pergunta, anterior), origem: 'calculo' });
+  return res.status(200).json({ texto: responderLocal(pergunta, anterior, tela), origem: 'calculo' });
 }

@@ -6,6 +6,7 @@ import './estilo.css';
 import Landing from './telas/Landing.jsx';
 import Instalar from './partes/Instalar.jsx';
 import Cookies from './partes/Cookies.jsx';
+import { VandinhoFlutuante } from './partes/Vandinho.jsx';
 
 const Sistema = lazy(() => import('./Sistema.jsx'));
 const Legal = lazy(() => import('./telas/Legal.jsx'));
@@ -39,6 +40,7 @@ createRoot(document.getElementById('raiz')).render(
           <Route path="/*" element={<Sistema />} />
         </Routes>
       </Suspense>
+      <VandinhoFlutuante />
       <Cookies />
       <Instalar />
     </BrowserRouter>

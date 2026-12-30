@@ -44,8 +44,8 @@ test('responde sem IA e recusa outros assuntos', () => {
   assert.match(responderLocal('Mega-Sena com 8 números'), /1 em 1\.787\.995/);
   assert.match(responderLocal('e com 7 números?', 'chance da quina'), /Quina com 7/);
   assert.match(responderLocal('existe número que sai mais?'), /independente/);
-  assert.match(responderLocal('me passa uma receita de bolo'), /só entendo de loteria/);
-  assert.match(responderLocal('qual o jogo do flamengo'), /só entendo de loteria/);
+  assert.match(responderLocal('me passa uma receita de bolo'), /só entendo de loteria e do Confere-Mega/);
+  assert.match(responderLocal('qual o jogo do flamengo'), /só entendo de loteria e do Confere-Mega/);
   assert.match(responderLocal('estou viciado e com dívida'), /188/);
 });
 test('as instruções levam só os fatos da loteria perguntada', () => {
