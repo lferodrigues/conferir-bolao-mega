@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Confere-Mega",
+  "short_name": "Confere-Mega",
+  "description": "Confira os jogos da Mega-Sena pelo PDF ou pela foto do comprovante.",
+  "lang": "pt-BR",
+  "start_url": "/painel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#062ca8",
+  "theme_color": "#062ca8",
+  "categories": ["utilities"],
+  "icons": [
+    { "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Enviar jogos", "url": "/novo", "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192" }] }]
+}

@@ -1,1 +1,100 @@
-# conferir-bolao-mega
+<p align="center"><img src="public/capa.jpg" alt="Confere-Mega" width="640"></p>
+
+# Confere-Mega
+
+Confira os jogos da Mega-Sena pelo PDF ou pela foto dos recibos. O sistema lê as dezenas, busca o resultado oficial e mostra, jogo por jogo, quem fez **quadra** (4 acertos), **quina** (5) ou **sena completa** (6).
+
+Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](https://feliperodrigues.net)
+
+![Tela da conferência](public/telas/conferir.webp)
+
+## O que ele faz
+
+- Lê PDF escaneado com vários recibos, comprovante do app da CAIXA, foto da galeria ou foto tirada na hora com a câmera do celular.
+- Mostra o recorte do recibo ao lado das dezenas lidas, para você comparar e corrigir.
+- Confere a quantidade de jogos com o valor pago impresso no recibo e avisa se faltar algum.
+- Busca o resultado oficial pelo número do concurso ou aceita as dezenas digitadas. Se o concurso ainda não foi sorteado, ele avisa e nunca usa o sorteio anterior.
+- Guarda os jogos por 90 dias, separados por usuário.
+- Login com Google ou com e-mail e senha.
+- PWA: instala no celular e no computador, com pop-up próprio.
+
+## Como colocar no ar
+
+### 1. Firebase (obrigatório)
+
+No [console do Firebase](https://console.firebase.google.com/project/confere-mega-sena), projeto `confere-mega-sena`:
+
+1. **Authentication > Método de login**: ative **E-mail/senha** e **Google**.
+2. **Authentication > Configurações > Domínios autorizados**: adicione o endereço do site no Vercel (por exemplo, `conferir-bolao-mega.vercel.app`) e o seu domínio próprio, se tiver.
+3. **Realtime Database > Regras**: apague o que estiver lá, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
+
+Sem o passo 3, o banco fica fechado para todos ou aberto para qualquer pessoa, dependendo de como foi criado.
+
+### 2. Vercel
+
+Em [vercel.com/new](https://vercel.com/new), importe este repositório e clique em **Deploy**. Não precisa mudar nenhuma configuração.
+
+### 3. Variáveis de ambiente (opcionais)
+
+Em **Settings > Environment Variables** do projeto no Vercel. Depois de salvar, faça um novo deploy.
+
+| Variável | Para que serve |
+| --- | --- |
+| `GROQ_API_KEY` | Liga o botão "Reler com IA", que lê fotos difíceis e nomes escritos à mão |
+| `GROQ_MODELO` | Troca o modelo do Groq. Padrão: `qwen/qwen3.8-27b` |
+| `FIREBASE_SERVICE_ACCOUNT` | JSON da conta de serviço, em uma linha, para a limpeza diária dos jogos vencidos |
+| `CRON_SECRET` | Senha longa qualquer, usada pelo Vercel para chamar a limpeza |
+
+Nunca coloque essas chaves no código. A configuração do Firebase em `src/dados/firebase.js` é pública por natureza: quem protege os dados são as regras do banco.
+
+**Sobre os 90 dias:** os jogos vencidos são apagados quando o dono abre o sistema. Com `FIREBASE_SERVICE_ACCOUNT` e `CRON_SECRET`, uma rotina diária apaga também os de quem nunca mais entrou.
+
+## Rodar no computador
+
+Precisa do Node.js 22 ou mais novo.
+
+```bash
+npm install
+npm run dev     # abre em http://localhost:5173
+npm test        # testes do leitor, da conferência e das rotas
+npm run build
+```
+
+`npm run dev` não executa as rotas em `/api`. Para testá-las, use `npx vercel dev`.
+
+## Como a leitura funciona
+
+1. PDF com texto: as dezenas são extraídas direto.
+2. PDF escaneado ou foto: `src/leitor/recibo.js` procura as linhas de dezenas pelo espaçamento e lê cada dígito com uma rede neural pequena (cerca de 14 KB), treinada para a fonte larga do terminal da lotérica. Funciona com o recibo de cabeça para baixo, deitado ou levemente torto.
+3. Se não achar um recibo, usa o Tesseract, que lê o comprovante do app e listas impressas.
+4. Só se a pessoa tocar em "Reler com IA", a imagem daquela página é enviada ao Groq.
+
+Os passos 1 a 3 acontecem no aparelho da pessoa. O PDF e as fotos não são enviados nem guardados.
+
+O leitor procura o **recibo impresso**. O volante preenchido à caneta não é lido, porque não comprova a aposta.
+
+## Estrutura
+
+```
+api/                  rotas do Vercel: resultado, leitura com IA, limpeza
+database.rules.json   regras de segurança do banco
+public/               logo, ícones, manifesto, service worker e telas da landing page
+src/comum/            regras da conferência e tradução dos resultados
+src/dados/            Firebase, resultado e IA
+src/leitor/           leitura de PDF e foto
+src/partes/           câmera, pop-up de instalação, volante e outras peças
+src/telas/            landing page, login, cadastro, painel, envio e conferência
+testes/               testes automáticos, com recibos inventados
+```
+
+## Contribuir
+
+Abra uma *issue* contando o problema ou mande um *pull request*. **Não envie recibos reais**: eles podem ter nome, CPF e conta bancária. O `.gitignore` já bloqueia PDFs.
+
+## Aviso
+
+Projeto independente, sem ligação com a CAIXA. O recibo impresso é o único comprovante da aposta. Confirme prêmios em uma lotérica ou nos canais oficiais.
+
+## Licença
+
+[MIT](LICENSE)

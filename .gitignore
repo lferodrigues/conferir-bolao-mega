@@ -1,0 +1,12 @@
+node_modules
+dist
+public/ocr
+.env
+.env.*
+!.env.example
+.vercel
+.DS_Store
+*.log
+# Comprovantes de aposta têm dados pessoais: nunca suba PDFs ou fotos de jogos.
+*.pdf
+/jogos

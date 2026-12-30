@@ -1,0 +1,33 @@
+{
+  "name": "confere-mega",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "author": "Felipe Rodrigues (https://feliperodrigues.net)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test testes/*.test.js",
+    "ocr:copiar": "node ferramentas/copiar-ocr.js",
+    "prebuild": "node ferramentas/copiar-ocr.js",
+    "predev": "node ferramentas/copiar-ocr.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "firebase": "^13.5.1",
+    "jose": "^6.3.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.4.0",
+    "sharp": "^0.35.6",
+    "vite": "^8.4.6"
+  }
+}

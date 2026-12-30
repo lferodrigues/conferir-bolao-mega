@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Confere-Mega: confira os jogos da Mega-Sena pelo PDF ou foto</title>
+    <meta name="description" content="Envie o PDF ou a foto dos comprovantes, busque o resultado oficial e veja jogo por jogo quem fez quadra, quina ou sena. Grátis e open source." />
+    <meta name="theme-color" content="#062ca8" />
+    <meta name="author" content="Felipe Rodrigues" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Confere-Mega" />
+    <meta property="og:description" content="Envie o PDF ou a foto do bolão e confira jogo por jogo." />
+    <meta property="og:image" content="/capa.jpg" />
+    <link rel="icon" href="/icones/icone-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/icones/icone-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Confere-Mega" />
+    <script>
+      // O navegador pode oferecer a instalação antes de o sistema carregar: guarda o convite.
+      addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__instalar = e; dispatchEvent(new Event('pode-instalar')); });
+    </script>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <noscript>O Confere-Mega precisa do JavaScript ligado para ler os seus jogos.</noscript>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
