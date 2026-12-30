@@ -7,42 +7,128 @@
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['nome', 'email', 'criadoEm'])",
-        "nome": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120" },
-        "email": { ".validate": "newData.isString() && newData.val() === auth.token.email" },
-        "criadoEm": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)" },
-        "$outro": { ".validate": false }
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120"
+        },
+        "email": {
+          ".validate": "newData.isString() && newData.val() === auth.token.email"
+        },
+        "criadoEm": {
+          ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+        },
+        "$outro": {
+          ".validate": false
+        }
       }
     },
     "boloes": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
-        ".indexOn": ["expiraEm"],
+        ".indexOn": [
+          "expiraEm"
+        ],
         "$bolao": {
+          ".read": "auth != null && root.child('membros').child($uid).child($bolao).child(auth.uid).exists() && data.child('expiraEm').val() > now",
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['nome', 'criadoEm', 'expiraEm', 'jogos'])",
-          "nome": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
-          "concurso": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99999" },
-          "criadoEm": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)" },
-          "expiraEm": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : (newData.val() > now && newData.val() <= now + 7779600000))" },
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+          },
+          "concurso": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99999"
+          },
+          "criadoEm": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
+          },
+          "expiraEm": {
+            ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : (newData.val() > now && newData.val() <= now + 7779600000))"
+          },
           "jogos": {
             "$jogo": {
               ".validate": "newData.hasChildren(['d']) && $jogo.length <= 24",
-              "d": { ".validate": "newData.isString() && newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5,19}$/)" },
-              "p": { ".validate": "newData.isString() && newData.val().length <= 60" },
-              "$outro": { ".validate": false }
+              "d": {
+                ".validate": "newData.isString() && newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5,19}$/)"
+              },
+              "p": {
+                ".validate": "newData.isString() && newData.val().length <= 60"
+              },
+              "$outro": {
+                ".validate": false
+              }
             }
           },
           "resultado": {
             ".validate": "newData.hasChildren(['d', 'fonte', 'em'])",
-            "d": { ".validate": "newData.isString() && newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5}$/)" },
-            "fonte": { ".validate": "newData.isString() && newData.val().length <= 40" },
-            "em": { ".validate": "newData.isNumber()" },
-            "concurso": { ".validate": "newData.isNumber()" },
-            "data": { ".validate": "newData.isString() && newData.val().length <= 20" },
-            "premios": { "$faixa": { ".validate": "newData.isNumber() && ($faixa === 'f4' || $faixa === 'f5' || $faixa === 'f6')" } },
-            "$outro": { ".validate": false }
+            "d": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5}$/)"
+            },
+            "fonte": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "em": {
+              ".validate": "newData.isNumber()"
+            },
+            "concurso": {
+              ".validate": "newData.isNumber()"
+            },
+            "data": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "premios": {
+              "$faixa": {
+                ".validate": "newData.isNumber() && ($faixa === 'f4' || $faixa === 'f5' || $faixa === 'f6')"
+              }
+            },
+            "$outro": {
+              ".validate": false
+            }
           },
-          "$outro": { ".validate": false }
+          "$outro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "arrobas": {
+      "$a": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (newData.exists() ? newData.val() === auth.uid : newData.parent().parent().child('publico').child(auth.uid).child('arroba').val() !== $a)",
+        ".validate": "newData.isString() && $a.matches(/^[a-z0-9_]{3,20}$/) && !$a.matches(/^(admin|suporte|caixa|vandinho|conferemega|confere_mega)$/) && newData.parent().parent().child('publico').child(auth.uid).child('arroba').val() === $a"
+      }
+    },
+    "publico": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['nome', 'arroba'])",
+        "nome": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120"
+        },
+        "arroba": {
+          ".validate": "newData.isString() && newData.parent().parent().parent().child('arrobas').child(newData.val()).val() === auth.uid && (!data.exists() || data.val() === newData.val() || !newData.parent().parent().parent().child('arrobas').child(data.val()).exists())"
+        },
+        "$outro": {
+          ".validate": false
+        }
+      }
+    },
+    "membros": {
+      "$dono": {
+        ".read": "auth != null && auth.uid === $dono",
+        "$bolao": {
+          "$uid": {
+            ".write": "auth != null && (auth.uid === $dono || (auth.uid === $uid && !newData.exists()))",
+            ".validate": "newData.isNumber() && newData.val() === now && $uid !== $dono && root.child('publico').child($uid).exists() && root.child('boloes').child($dono).child($bolao).exists()"
+          }
+        }
+      }
+    },
+    "comigo": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$bolao": {
+          ".write": "auth != null && (newData.exists() ? (newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)) : (auth.uid === $uid || data.val() === auth.uid))",
+          ".validate": "newData.isString() && newData.parent().parent().parent().child('membros').child(newData.val()).child($bolao).child($uid).exists()"
         }
       }
     }

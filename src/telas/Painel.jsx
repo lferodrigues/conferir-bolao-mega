@@ -44,6 +44,7 @@ export default function Painel() {
                   <span className="bolao-info">
                     {b.concurso ? `Concurso ${b.concurso}, ` : ''}{b.jogos.length} {b.jogos.length === 1 ? 'jogo' : 'jogos'}
                   </span>
+                  {b.dono && <span className="bolao-de"><Icone nome="grupo" tam={16} />Compartilhado por {b.dono.nome}</span>}
                   <Situacao b={b} />
                   <span className="bolao-prazo">Sai do sistema em {dias(b)} {dias(b) === 1 ? 'dia' : 'dias'}</span>
                 </Link>

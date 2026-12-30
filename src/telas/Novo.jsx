@@ -18,7 +18,7 @@ export default function Novo() {
   const { boloes } = useSistema();
   const [busca, setBusca] = useSearchParams();
   const ir = useNavigate();
-  const alvo = busca.get('bolao') ? boloes?.find((b) => b.id === busca.get('bolao')) : null;
+  const alvo = busca.get('bolao') ? boloes?.find((b) => b.id === busca.get('bolao') && !b.dono) : null;
 
   const [paginas, setPaginas] = useState([]);
   const [andar, setAndar] = useState(null);

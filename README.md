@@ -15,6 +15,8 @@ Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](http
 - Confere a quantidade de jogos com o valor pago impresso no recibo e avisa se faltar algum.
 - Busca o resultado oficial pelo número do concurso ou aceita as dezenas digitadas. Se o concurso ainda não foi sorteado, ele avisa e nunca usa o sorteio anterior.
 - Guarda os jogos por 90 dias, separados por usuário.
+- Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem recebe vê os jogos e o resultado ao vivo; só o dono muda.
+- **Vandinho**, a inteligência artificial da página inicial, tira dúvidas sobre regras, preços e probabilidade das loterias da CAIXA. Ele não fala de outro assunto.
 - Login com Google ou com e-mail e senha.
 - PWA: instala no celular e no computador, com pop-up próprio.
 
@@ -28,6 +30,8 @@ No [console do Firebase](https://console.firebase.google.com/project/confere-meg
 2. **Authentication > Configurações > Domínios autorizados**: adicione o endereço do site no Vercel (por exemplo, `conferir-bolao-mega.vercel.app`) e o seu domínio próprio, se tiver.
 3. **Realtime Database > Regras**: apague o que estiver lá, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
 
+**Atualizou o projeto? Refaça o passo 3.** O @ e o compartilhamento só funcionam com a versão mais nova das regras.
+
 Sem o passo 3, o banco fica fechado para todos ou aberto para qualquer pessoa, dependendo de como foi criado.
 
 ### 2. Vercel
@@ -40,8 +44,9 @@ Em **Settings > Environment Variables** do projeto no Vercel. Depois de salvar, 
 
 | Variável | Para que serve |
 | --- | --- |
-| `GROQ_API_KEY` | Liga o botão "Reler com IA", que lê fotos difíceis e nomes escritos à mão |
-| `GROQ_MODELO` | Troca o modelo do Groq. Padrão: `qwen/qwen3.8-27b` |
+| `GROQ_API_KEY` | Liga a IA do Vandinho e o botão "Reler com IA", que lê fotos difíceis e nomes escritos à mão |
+| `GROQ_MODELO` | Troca o modelo que lê imagens. Padrão: `qwen/qwen3.8-27b` |
+| `GROQ_MODELO_VANDINHO` | Troca o modelo do Vandinho. Padrão: `openai/gpt-oss-120b` |
 | `FIREBASE_SERVICE_ACCOUNT` | JSON da conta de serviço, em uma linha, para a limpeza diária dos jogos vencidos |
 | `CRON_SECRET` | Senha longa qualquer, usada pelo Vercel para chamar a limpeza |
 
@@ -73,16 +78,35 @@ Os passos 1 a 3 acontecem no aparelho da pessoa. O PDF e as fotos não são envi
 
 O leitor procura o **recibo impresso**. O volante preenchido à caneta não é lido, porque não comprova a aposta.
 
+## Como o Vandinho funciona
+
+As probabilidades são calculadas em `src/comum/loterias.js`, não pela IA. A rota `/api/vandinho` manda para o Groq só os fatos da loteria perguntada e a instrução de não sair do assunto. Sem `GROQ_API_KEY`, ou se o Groq falhar, ele responde às perguntas mais comuns com o próprio cálculo.
+
+A rota é aberta a visitantes, então tem limites: só aceita chamadas do próprio site, perguntas de até 400 letras e 15 perguntas a cada 5 minutos por endereço de internet. Esse último limite vale por instância do servidor; para uma trava mais forte, defina também um limite de gasto na conta do Groq.
+
+Preços e dias de sorteio foram conferidos em dezembro de 2026. Se a CAIXA mudar, atualize `src/comum/loterias.js`.
+
+## Como o compartilhamento funciona
+
+| Caminho no banco | O que guarda |
+| --- | --- |
+| `arrobas/{@}` | de quem é cada @, para não repetir |
+| `publico/{pessoa}` | nome e @, que outros usuários podem ver |
+| `membros/{dono}/{bolao}/{pessoa}` | quem tem acesso ao bolão |
+| `comigo/{pessoa}/{bolao}` | atalho para os bolões recebidos |
+
+Um usuário só encontra outro digitando o @ exato: não dá para listar as pessoas cadastradas.
+
 ## Estrutura
 
 ```
-api/                  rotas do Vercel: resultado, leitura com IA, limpeza
+api/                  rotas do Vercel: resultado, Vandinho, leitura com IA, limpeza
 database.rules.json   regras de segurança do banco
 public/               logo, ícones, manifesto, service worker e telas da landing page
-src/comum/            regras da conferência e tradução dos resultados
+src/comum/            conferência, probabilidades, Vandinho e resultados
 src/dados/            Firebase, resultado e IA
 src/leitor/           leitura de PDF e foto
-src/partes/           câmera, pop-up de instalação, volante e outras peças
+src/partes/           câmera, perfil, compartilhamento, Vandinho e outras peças
 src/telas/            landing page, login, cadastro, painel, envio e conferência
 testes/               testes automáticos, com recibos inventados
 ```

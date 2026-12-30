@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo } from '../dados/firebase.js';
+import { apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, sairDoBolao } from '../dados/firebase.js';
 import { buscarResultado } from '../dados/resultado.js';
 import { conferirTudo, dd, FAIXAS } from '../comum/conferencia.js';
 import { useSistema } from '../Sistema.jsx';
@@ -8,6 +8,7 @@ import Icone from '../partes/Icone.jsx';
 import Dezenas from '../partes/Dezenas.jsx';
 import EditarJogo from '../partes/Volante.jsx';
 import Modal from '../partes/Modal.jsx';
+import Compartilhar from '../partes/Compartilhar.jsx';
 import { resumo } from './Painel.jsx';
 
 const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -33,9 +34,12 @@ function Aberto({ b }) {
   const [filtro, setFiltro] = useState('todos');
   const [editar, setEditar] = useState(null);
   const [apagar, setApagar] = useState(false);
+  const [dividir, setDividir] = useState(false);
+  const [meuResultado, setMeuResultado] = useState(null); // conferência de quem recebeu o bolão: não é salva
+  const recebido = Boolean(b.dono);
   const refs = useRef([]);
 
-  const r = b.resultado;
+  const r = b.resultado || meuResultado;
   const c = useMemo(() => r && conferirTudo(b.jogos.map((j, i) => ({ ...j, ordem: i + 1 })), r.dezenas, r.premios), [b.jogos, r]);
 
   const numeros = casas.map(Number);
@@ -43,7 +47,7 @@ function Aberto({ b }) {
   const casaRuim = (i) => casas[i] && (numeros[i] < 1 || numeros[i] > 60 || (casas[i].length === 2 && numeros.indexOf(numeros[i]) !== i));
 
   async function aplicar(res) {
-    await guardarResultado(b.id, res);
+    if (recebido) setMeuResultado(res); else await guardarResultado(b.id, res);
     setAgoraMesmo(true);
     setFiltro('todos');
   }
@@ -54,7 +58,7 @@ function Aberto({ b }) {
     if (!n) { setErro('Informe o número do concurso. Ele vem impresso no recibo, ao lado de "CONC".'); return; }
     setEstado('buscando');
     try {
-      if (n !== b.concurso) await mudarBolao(b.id, { concurso: n });
+      if (n !== b.concurso && !recebido) await mudarBolao(b.id, { concurso: n });
       const x = await buscarResultado(n);
       if (x.situacao === 'aguardando') {
         setRecado(`O concurso ${n} ainda não foi sorteado${x.data ? `. O sorteio está marcado para ${x.data}` : ''}. O último resultado publicado é o do concurso ${x.ultimo}.`);
@@ -91,7 +95,7 @@ function Aberto({ b }) {
     return filtro === 'premiados' ? l.filter((j) => j.faixa) : l;
   }, [c, b.jogos, filtro]);
 
-  async function compartilhar() {
+  async function enviarResumo() {
     const linhas = c.lista.filter((j) => j.faixa).sort((x, y) => y.acertos - x.acertos)
       .map((j) => `${j.faixa.curto}: ${j.dezenas.map(dd).join(' ')}${j.nome ? ` (${j.nome})` : ''}`);
     const texto = [
@@ -111,11 +115,18 @@ function Aberto({ b }) {
       <Link to="/painel" className="volta"><Icone nome="voltar" />Meus jogos</Link>
       <div className="cabeca">
         <h1>{b.nome}</h1>
-        <div className="acoes">
-          <Link className="botao claro" to={`/novo?bolao=${b.id}`}><Icone nome="mais" />Adicionar jogos</Link>
-          <button type="button" className="so-icone" aria-label="Apagar bolão" onClick={() => setApagar(true)}><Icone nome="lixo" /></button>
-        </div>
+        {recebido ? (
+          <button type="button" className="botao claro" onClick={() => setApagar(true)}>Sair do bolão</button>
+        ) : (
+          <div className="acoes">
+            <Link className="botao claro" to={`/novo?bolao=${b.id}`}><Icone nome="mais" />Adicionar jogos</Link>
+            <button type="button" className="botao" onClick={() => setDividir(true)}><Icone nome="grupo" />Compartilhar</button>
+            <button type="button" className="so-icone" aria-label="Apagar bolão" onClick={() => setApagar(true)}><Icone nome="lixo" /></button>
+          </div>
+        )}
       </div>
+
+      {recebido && <p className="nota dono-nota">Compartilhado por {b.dono.nome}{b.dono.arroba ? `, @${b.dono.arroba}` : ''}. Você pode ver e conferir; só essa pessoa muda os jogos.</p>}
 
       <section className="resultado" aria-label="Resultado do sorteio">
         {r ? (
@@ -123,9 +134,9 @@ function Aberto({ b }) {
             <div className="resultado-topo">
               <p>
                 Resultado{r.concurso ? ` do concurso ${r.concurso}` : ''}{r.data ? `, ${r.data}` : ''}
-                <small>{r.fonte === 'digitado' ? 'Digitado por você' : r.fonte === 'CAIXA' ? 'Fonte: Loterias CAIXA' : `Fonte: ${r.fonte}, que republica os resultados da CAIXA`}</small>
+                <small>{r.fonte === 'digitado' ? `Digitado por ${recebido && b.resultado ? b.dono.nome : 'você'}` : r.fonte === 'CAIXA' ? 'Fonte: Loterias CAIXA' : `Fonte: ${r.fonte}, que republica os resultados da CAIXA`}</small>
               </p>
-              <button type="button" className="botao-texto invertido" onClick={() => fazer(async () => { await guardarResultado(b.id, null); setAgoraMesmo(false); setCasas(VAZIO); })}>Trocar resultado</button>
+              {(!recebido || !b.resultado) && <button type="button" className="botao-texto invertido" onClick={() => fazer(async () => { if (recebido) setMeuResultado(null); else await guardarResultado(b.id, null); setAgoraMesmo(false); setCasas(VAZIO); })}>Trocar resultado</button>}
             </div>
             <ol className="bolas">{r.dezenas.map((n) => <li key={n}>{dd(n)}</li>)}</ol>
           </>
@@ -166,7 +177,7 @@ function Aberto({ b }) {
                 : `${b.jogos.length} ${b.jogos.length === 1 ? 'jogo conferido' : 'jogos conferidos'}. O melhor fez ${c.maior} ${c.maior === 1 ? 'acerto' : 'acertos'}.`}
             </p>
           </div>
-          <button type="button" className="botao claro" onClick={compartilhar}><Icone nome="dividir" />Compartilhar</button>
+          <button type="button" className="botao claro" onClick={enviarResumo}><Icone nome="dividir" />Enviar resumo</button>
         </section>
       )}
 
@@ -187,7 +198,7 @@ function Aberto({ b }) {
             {j.acertos !== null && (
               <span className="jogo-acertos">{j.faixa ? <strong>{FAIXAS[j.acertos].nome}</strong> : null}{j.acertos} {j.acertos === 1 ? 'acerto' : 'acertos'}</span>
             )}
-            <button type="button" className="so-icone" aria-label={`Corrigir ${j.nome || `jogo ${j.ordem}`}`} onClick={() => setEditar(j)}><Icone nome="editar" /></button>
+            {!recebido && <button type="button" className="so-icone" aria-label={`Corrigir ${j.nome || `jogo ${j.ordem}`}`} onClick={() => setEditar(j)}><Icone nome="editar" /></button>}
           </li>
         ))}
       </ul>
@@ -195,9 +206,19 @@ function Aberto({ b }) {
       {editar && (
         <EditarJogo jogo={editar} aoFechar={() => setEditar(null)} aoSalvar={(d) => fazer(async () => { await mudarJogo(b.id, { ...d, id: editar.id }); setEditar(null); })} />
       )}
-      {apagar && (
+      {dividir && <Compartilhar b={b} aoFechar={() => setDividir(false)} />}
+      {apagar && recebido && (
+        <Modal titulo="Sair deste bolão?" aoFechar={() => setApagar(false)}>
+          <p>“{b.nome}” some da sua lista. Para voltar a ver, {b.dono.nome} precisa compartilhar de novo.</p>
+          <div className="acoes">
+            <button type="button" className="botao claro" onClick={() => setApagar(false)}>Ficar</button>
+            <button type="button" className="botao perigo" onClick={() => fazer(async () => { await sairDoBolao(b); ir('/painel', { replace: true }); })}>Sair do bolão</button>
+          </div>
+        </Modal>
+      )}
+      {apagar && !recebido && (
         <Modal titulo="Apagar este bolão?" aoFechar={() => setApagar(false)}>
-          <p>Os {b.jogos.length} jogos de “{b.nome}” saem do sistema agora. Não dá para desfazer.</p>
+          <p>Os {b.jogos.length} jogos de “{b.nome}” saem do sistema agora, também para quem recebeu este bolão. Não dá para desfazer.</p>
           <div className="acoes">
             <button type="button" className="botao claro" onClick={() => setApagar(false)}>Manter</button>
             <button type="button" className="botao perigo" onClick={() => fazer(async () => { await apagarBolao(b.id); ir('/painel', { replace: true }); })}>Apagar bolão</button>

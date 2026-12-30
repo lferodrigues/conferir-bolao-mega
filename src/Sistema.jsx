@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Link, Navigate, Outlet, Route, Routes, useNavigate, useOutletContext } from 'react-router-dom';
-import { apagarConta, explicar, observarBoloes, observarPessoa, sair } from './dados/firebase.js';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, Outlet, Route, Routes, useOutletContext } from 'react-router-dom';
+import { explicar, observarBoloes, observarPerfil, observarPessoa, observarRecebidos } from './dados/firebase.js';
 import Acesso from './telas/Acesso.jsx';
 import Painel from './telas/Painel.jsx';
 import Novo from './telas/Novo.jsx';
 import Bolao from './telas/Bolao.jsx';
-import Modal from './partes/Modal.jsx';
+import Perfil from './partes/Perfil.jsx';
 import Icone from './partes/Icone.jsx';
 import Rodape from './partes/Rodape.jsx';
-import { BotaoInstalar } from './partes/Instalar.jsx';
 
 export default function Sistema() {
   const [pessoa, setPessoa] = useState(undefined);
@@ -31,56 +30,31 @@ export default function Sistema() {
 export const useSistema = () => useOutletContext();
 
 function Dentro({ pessoa }) {
-  const [boloes, setBoloes] = useState(null);
+  const [meus, setMeus] = useState(null);
+  const [recebidos, setRecebidos] = useState(null);
+  const [perfil, setPerfil] = useState(undefined); // { nome, arroba } | null
   const [erro, setErro] = useState('');
-  const [conta, setConta] = useState(false);
-  useEffect(() => observarBoloes((l) => { setErro(''); setBoloes(l); }, (e) => { setErro(explicar(e)); setBoloes([]); }), []);
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => observarBoloes((l) => { setErro(''); setMeus(l); }, (e) => { setErro(explicar(e)); setMeus([]); }), []);
+  useEffect(() => observarRecebidos(setRecebidos), []);
+  useEffect(() => observarPerfil(setPerfil), []);
+  const boloes = useMemo(() => meus && recebidos && [...meus, ...recebidos].sort((a, b) => b.criadoEm - a.criadoEm), [meus, recebidos]);
   return (
     <div className="app">
       <header className="app-topo">
         <div className="largura app-topo-linha">
           <Link to="/painel" className="marca"><img src="/logo.webp" width="110" height="60" alt="Confere-Mega, meus jogos" /></Link>
-          <button type="button" className="conta" onClick={() => setConta(true)}><Icone nome="conta" /><span>{pessoa.nome.split(' ')[0]}</span></button>
+          <button type="button" className="conta" onClick={() => setAberto(true)}>
+            <Icone nome="conta" /><span><strong>Perfil</strong>{perfil?.arroba && <small>@{perfil.arroba}</small>}</span>
+          </button>
         </div>
       </header>
       <main className="largura app-corpo">
         {erro && <p className="aviso erro" role="alert"><Icone nome="alerta" />{erro}</p>}
-        <Outlet context={{ pessoa, boloes }} />
+        <Outlet context={{ pessoa, perfil, boloes }} />
       </main>
       <Rodape curto />
-      {conta && <Conta pessoa={pessoa} aoFechar={() => setConta(false)} />}
+      {aberto && <Perfil pessoa={pessoa} perfil={perfil} aoFechar={() => setAberto(false)} />}
     </div>
-  );
-}
-
-function Conta({ pessoa, aoFechar }) {
-  const ir = useNavigate();
-  const [apagar, setApagar] = useState(false);
-  const [erro, setErro] = useState('');
-  const [indo, setIndo] = useState(false);
-  async function confirmar() {
-    setIndo(true); setErro('');
-    try { await apagarConta(); ir('/'); } catch (e) { setErro(explicar(e)); setIndo(false); }
-  }
-  return (
-    <Modal titulo="Sua conta" aoFechar={aoFechar}>
-      <p className="conta-dados"><strong>{pessoa.nome}</strong><br />{pessoa.email}</p>
-      {erro && <p className="aviso erro" role="alert"><Icone nome="alerta" />{erro}</p>}
-      {apagar ? (
-        <>
-          <p>Isso apaga a conta e todos os jogos salvos. Não dá para desfazer.</p>
-          <div className="acoes">
-            <button type="button" className="botao claro" onClick={() => setApagar(false)}>Manter conta</button>
-            <button type="button" className="botao perigo" disabled={indo} onClick={confirmar}>{indo ? 'Apagando…' : 'Apagar conta e jogos'}</button>
-          </div>
-        </>
-      ) : (
-        <div className="acoes empilhadas">
-          <BotaoInstalar />
-          <button type="button" className="botao" onClick={async () => { await sair(); ir('/'); }}>Sair</button>
-          <button type="button" className="botao-texto perigo" onClick={() => setApagar(true)}>Apagar minha conta</button>
-        </div>
-      )}
-    </Modal>
   );
 }

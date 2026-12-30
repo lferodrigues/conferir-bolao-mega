@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import Icone from './Icone.jsx';
+import { responderLocal } from '../comum/vandinho.js';
+
+const SUGESTOES = ['Qual a chance da Mega-Sena com 8 números?', 'Qual loteria é mais fácil de ganhar?', 'Existe número que sai mais?', 'O prêmio paga imposto?'];
+
+/** Personagem original: uma bolinha de sorteio de boné. */
+function Boneco() {
+  return (
+    <svg viewBox="0 0 240 220" role="img" aria-label="Vandinho, uma bolinha de loteria sorridente, de bigode e boné amarelo">
+      <ellipse cx="120" cy="206" rx="66" ry="9" fill="#041e7c" opacity=".55" />
+      <path d="M44 128c-16 4-26 16-25 31M196 128c14-6 22-20 19-36" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="19" cy="163" r="10" fill="#fff" /><circle cx="214" cy="86" r="10" fill="#fff" />
+      <circle cx="120" cy="124" r="78" fill="#0a8f2c" stroke="#fff" strokeWidth="7" />
+      <path d="M52 146a72 72 0 0 0 136 0 76 76 0 0 1-136 0Z" fill="#056a1e" />
+      <ellipse cx="120" cy="132" rx="54" ry="46" fill="#fff" />
+      <ellipse cx="101" cy="120" rx="7" ry="10" fill="#050b33" /><ellipse cx="139" cy="120" rx="7" ry="10" fill="#050b33" />
+      <circle cx="103.500" cy="116" r="2.600" fill="#fff" /><circle cx="141.500" cy="116" r="2.600" fill="#fff" />
+      <path d="M90 104q10-7 20-2M130 102q10-5 20 2" fill="none" stroke="#050b33" strokeWidth="4.500" strokeLinecap="round" />
+      <path d="M120 139c-8-8-24-6-29 6 10 4 22 4 29-2 7 6 19 6 29 2-5-12-21-14-29-6Z" fill="#050b33" />
+      <path d="M106 154q14 12 28 0" fill="none" stroke="#050b33" strokeWidth="4.500" strokeLinecap="round" />
+      <path d="M58 88c4-38 32-60 64-60s58 22 62 60c-40-14-86-14-126 0Z" fill="#ffc814" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+      <path d="M170 78c26 0 46 6 52 14-14 6-38 4-56-4Z" fill="#e0a800" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+      <text x="120" y="72" textAnchor="middle" fontSize="30" fontWeight="900" fill="#050b33" fontFamily="Archivo Variable, sans-serif">60</text>
+    </svg>
+  );
+}
+
+export default function Vandinho() {
+  const [falas, setFalas] = useState([{ role: 'assistant', content: 'Oi, eu sou o Vandinho. Pergunte sobre regra, preço ou chance de ganhar em qualquer loteria da CAIXA. Só não me peça os números que vão sair, porque isso ninguém sabe.' }]);
+  const [texto, setTexto] = useState('');
+  const [pensando, setPensando] = useState(false);
+  const rolagem = useRef(null);
+
+  useEffect(() => {
+    if (falas.length > 1) rolagem.current.scrollTop = rolagem.current.scrollHeight;
+  }, [falas, pensando]);
+
+  async function perguntar(pergunta) {
+    const q = pergunta.trim();
+    if (!q || pensando) return;
+    const conversa = [...falas.filter((f) => !f.falha), { role: 'user', content: q }];
+    setFalas((l) => [...l, { role: 'user', content: q }]);
+    setTexto('');
+    setPensando(true);
+    let nova;
+    try {
+      const r = await fetch('/api/vandinho', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(30000),
+        body: JSON.stringify({ mensagens: conversa.slice(-9).map(({ role, content }) => ({ role, content })) }),
+      });
+      const j = await r.json();
+      if (r.status === 429 || r.status === 400) nova = { role: 'assistant', content: j.erro, falha: true };
+      else if (!r.ok || !j.texto) throw new Error(j.erro);
+      else nova = { role: 'assistant', content: j.texto };
+    } catch {
+      // Sem servidor ou sem internet: responde com o cálculo feito aqui mesmo.
+      nova = { role: 'assistant', content: responderLocal(q, conversa.filter((f) => f.role === 'user').slice(-4, -1).map((f) => f.content).join(' ')) };
+    }
+    setFalas((l) => [...l, nova]);
+    setPensando(false);
+  }
+
+  return (
+    <section id="vandinho" className="vandinho">
+      <div className="largura vandinho-grade">
+        <div className="vandinho-ele">
+          <Boneco />
+          <h2>Pergunte ao Vandinho</h2>
+          <p>Ele é a inteligência artificial do Confere-Mega e só entende de uma coisa: loteria. Sabe as regras, os preços e a probabilidade de ganhar em cada jogo.</p>
+        </div>
+        <div className="conversa">
+          <div className="falas" ref={rolagem} role="log" aria-label="Conversa com o Vandinho" tabIndex={0}>
+            {falas.map((f, i) => <p key={i} className={`fala ${f.role === 'user' ? 'minha' : ''} ${f.falha ? 'falha' : ''}`}>{f.content}</p>)}
+            {pensando && <p className="fala pensando">Fazendo as contas…</p>}
+          </div>
+          {falas.length === 1 && (
+            <div className="sugestoes">{SUGESTOES.map((s) => <button type="button" key={s} onClick={() => perguntar(s)}>{s}</button>)}</div>
+          )}
+          <div>
+            <form onSubmit={(e) => { e.preventDefault(); perguntar(texto); }}>
+              <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={400} aria-label="Sua pergunta para o Vandinho" placeholder="Ex.: 10 jogos na Lotofácil" />
+              <button type="submit" className="botao" disabled={pensando || !texto.trim()}><Icone nome="mandar" />Perguntar</button>
+            </form>
+            <p className="miudo">O Vandinho pode errar. A conversa não fica salva; não escreva dados pessoais. Loteria é para maiores de 18 anos.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

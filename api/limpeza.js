@@ -38,7 +38,16 @@ export default async function handler(req, res) {
       const velhos = await banco(`boloes/${encodeURIComponent(uid)}.json?orderBy="expiraEm"&endAt=${Date.now()}`);
       const ids = Object.keys(velhos || {});
       if (!ids.length) continue;
-      await banco(`boloes/${encodeURIComponent(uid)}.json`, { method: 'PATCH', body: JSON.stringify(Object.fromEntries(ids.map((i) => [i, null]))) });
+      const caminhos = {};
+      for (const id of ids) {
+        // Tira também o acesso de quem recebeu o bolão.
+        for (const m of Object.keys((await banco(`membros/${encodeURIComponent(uid)}/${encodeURIComponent(id)}.json`)) || {})) {
+          caminhos[`comigo/${m}/${id}`] = null;
+        }
+        caminhos[`membros/${uid}/${id}`] = null;
+        caminhos[`boloes/${uid}/${id}`] = null;
+      }
+      await banco('.json', { method: 'PATCH', body: JSON.stringify(caminhos) });
       apagados += ids.length;
     }
     return res.status(200).json({ ok: true, apagados });

@@ -4,6 +4,7 @@ import Dezenas from '../partes/Dezenas.jsx';
 import Icone from '../partes/Icone.jsx';
 import Rodape, { REPOSITORIO } from '../partes/Rodape.jsx';
 import { BotaoInstalar } from '../partes/Instalar.jsx';
+import Vandinho from '../partes/Vandinho.jsx';
 import { conferirJogo, dd, FAIXAS } from '../comum/conferencia.js';
 
 // Jogos inventados, só para mostrar a conferência funcionando.
@@ -56,6 +57,7 @@ const PASSOS = [
   { t: 'Compare a leitura com o recibo', p: 'Cada jogo aparece ao lado do recorte do seu comprovante. O sistema soma o valor pago para avisar se faltou algum jogo e deixa você corrigir marcando no volante.', img: 'revisar', alt: 'Tela de revisão com o recorte do recibo ao lado das dezenas lidas' },
   { t: 'Busque ou digite o resultado', p: 'Um toque busca o resultado oficial do concurso impresso no recibo. Se preferir, digite as seis dezenas.', img: 'resultado', alt: 'Tela do bolão com o botão Buscar resultado oficial e seis campos para digitar as dezenas' },
   { t: 'Veja jogo por jogo', p: 'As dezenas certas ficam circuladas, os premiados sobem para o topo e o resumo vai para o grupo do bolão em um toque.', img: 'conferir', alt: 'Tela da conferência com jogos premiados no topo e dezenas certas circuladas' },
+  { t: 'Compartilhe pelo @', p: 'Cada pessoa tem um @ no sistema. Digite o @ dos colegas e o bolão aparece na conta deles, com os jogos e o resultado ao vivo. Só você muda os jogos.', img: 'compartilhar', alt: 'Janela Compartilhar bolão com a busca por @ e a lista de quem já tem acesso' },
 ];
 
 export default function Landing() {
@@ -65,7 +67,8 @@ export default function Landing() {
         <header className="largura land-topo">
           <nav aria-label="Principal">
             <a href="#como">Como funciona</a>
-            <a href="#codigo">Open source</a>
+            <a href="#vandinho">Vandinho</a>
+            <a href="#codigo" className="so-largo">Open source</a>
           </nav>
           <Link to="/entrar" className="botao contorno">Entrar</Link>
         </header>
@@ -111,12 +114,14 @@ export default function Landing() {
         </div>
       </section>
 
+      <Vandinho />
+
       <section className="saber">
         <div className="largura saber-grade">
           <h2>Bom saber antes de usar</h2>
           <dl>
             <div><dt>Seus jogos ficam 90 dias</dt><dd>É o mesmo prazo impresso no recibo para retirar o prêmio. Depois disso eles são apagados.</dd></div>
-            <div><dt>O PDF e a foto não são guardados</dt><dd>A leitura acontece no seu aparelho. Só dezenas, nomes e concurso vão para a sua conta, e os outros usuários não veem seus jogos.</dd></div>
+            <div><dt>O PDF e a foto não são guardados</dt><dd>A leitura acontece no seu aparelho. Só dezenas, nomes e concurso vão para a sua conta, e só vê um bolão quem você escolher.</dd></div>
             <div><dt>Funciona como aplicativo</dt><dd>Instale no celular ou no computador sem passar por loja. No iPhone, pelo menu Compartilhar.</dd></div>
             <div><dt>O recibo continua valendo</dt><dd>O sistema ajuda a conferir, mas quem comprova a aposta é o recibo impresso. Guarde-o.</dd></div>
           </dl>
