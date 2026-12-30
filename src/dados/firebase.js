@@ -5,11 +5,14 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile,
   GoogleAuthProvider, signInWithPopup, sendPasswordResetEmail, signOut, deleteUser, connectAuthEmulator,
+  EmailAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup,
 } from 'firebase/auth';
 import {
   getDatabase, ref, get, set, update, push, remove, onValue, serverTimestamp, connectDatabaseEmulator,
 } from 'firebase/database';
 import { PRAZO, deTexto, paraTexto } from '../comum/conferencia.js';
+import { VERSAO } from '../comum/privacidade.js';
+import { observarCookies, permitiuEstatisticas } from './cookies.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyC1XMMg4bzIoFl8X2k54d7VKDtgRlEcQQY',
@@ -25,13 +28,33 @@ const auth = getAuth(app);
 auth.languageCode = 'pt-BR';
 const db = getDatabase(app);
 
+let estatisticas;
 if (import.meta.env.VITE_EMULADOR) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   connectDatabaseEmulator(db, '127.0.0.1', 9000);
 } else if (import.meta.env.PROD) {
-  import('firebase/analytics')
-    .then(async ({ getAnalytics, isSupported }) => { if (await isSupported()) getAnalytics(app); })
-    .catch(() => {});
+  cuidarDasEstatisticas();
+  observarCookies(cuidarDasEstatisticas);
+}
+
+/** O Google Analytics só é carregado com permissão, e sem os recursos de anúncio. */
+function cuidarDasEstatisticas() {
+  const sim = permitiuEstatisticas();
+  window['ga-disable-G-M6MZGGWSMW'] = !sim;
+  if (sim) {
+    estatisticas ??= import('firebase/analytics').then(async ({ initializeAnalytics, isSupported }) => {
+      if (await isSupported() && permitiuEstatisticas()) initializeAnalytics(app, { config: { allow_google_signals: false, allow_ad_personalization_signals: false } });
+      else estatisticas = null;
+    }).catch(() => { estatisticas = null; });
+    return;
+  }
+  // Mudou de ideia: apaga o que as estatísticas deixaram neste navegador.
+  for (const c of document.cookie.split('; ').map((x) => x.split('=')[0]).filter((n) => /^_ga/.test(n))) {
+    const partes = location.hostname.split('.');
+    for (let i = 0; i < partes.length; i++) document.cookie = `${c}=; path=/; domain=${partes.slice(i).join('.')}; max-age=0`;
+    document.cookie = `${c}=; path=/; max-age=0`;
+  }
+  try { indexedDB.deleteDatabase('firebase-installations-database'); } catch { /* sem IndexedDB */ }
 }
 
 // O relógio do aparelho pode estar errado: usa a diferença para o servidor.
@@ -48,10 +71,29 @@ export const observarPessoa = (f) => {
   return onAuthStateChanged(auth, (u) => { if (!cadastrando) f(pessoa(u)); });
 };
 
+// Banco fora do ar não pode prender a pessoa na tela de cadastro.
+const comLimite = (p, ms = 8000) => Promise.race([p, new Promise((_, nao) => { setTimeout(() => nao(new Error('demorou')), ms); })]);
+
 async function garantirCadastro(u, nome) {
   const r = ref(db, `usuarios/${u.uid}`);
   if ((await get(r)).exists()) return;
   await set(r, { nome: (nome || u.displayName || u.email.split('@')[0]).slice(0, 120), email: u.email, criadoEm: serverTimestamp() });
+}
+
+/** Guarda a versão dos Termos e a hora do servidor. */
+export const registrarAceite = () => set(ref(db, `usuarios/${auth.currentUser.uid}/aceite`), { versao: VERSAO, em: serverTimestamp() });
+
+/** true se a pessoa já aceitou a versão atual. */
+export function observarAceite(f) {
+  return onValue(ref(db, `usuarios/${auth.currentUser.uid}/aceite/versao`), (s) => f(s.val() === VERSAO), (e) => { console.warn('aceite', e.message); f(false); });
+}
+export async function aceitar() {
+  await garantirCadastro(auth.currentUser);
+  try { await registrarAceite(); } catch (e) {
+    // Regras antigas no banco: não tranca a pessoa para fora. O site pergunta de novo no próximo acesso.
+    if (!negado(e)) throw e;
+    console.warn('aceite não registrado: publique o database.rules.json novo no Firebase');
+  }
 }
 
 export async function cadastrar({ nome, email, senha }) {
@@ -59,7 +101,7 @@ export async function cadastrar({ nome, email, senha }) {
   try {
     const { user } = await createUserWithEmailAndPassword(auth, email, senha);
     await updateProfile(user, { displayName: nome }).catch((e) => console.warn('nome', e.message));
-    garantirCadastro(user, nome).catch((e) => console.warn('cadastro', e.message));
+    await comLimite(garantirCadastro(user, nome).then(registrarAceite)).catch((e) => console.warn('cadastro', e.message));
   } finally {
     cadastrando = false;
     if (auth.currentUser) avisarPessoa();
@@ -68,22 +110,30 @@ export async function cadastrar({ nome, email, senha }) {
 export async function entrar({ email, senha }) {
   return pessoa((await signInWithEmailAndPassword(auth, email, senha)).user);
 }
-export async function entrarComGoogle() {
+/** aceitou: veio da tela de cadastro, com as caixas marcadas. */
+export async function entrarComGoogle(aceitou = false) {
   const provedor = new GoogleAuthProvider();
   provedor.setCustomParameters({ prompt: 'select_account' });
-  const { user } = await signInWithPopup(auth, provedor);
-  await garantirCadastro(user).catch((e) => console.warn('cadastro', e.message));
-  return pessoa(user);
+  cadastrando = true;
+  try {
+    const { user } = await signInWithPopup(auth, provedor);
+    await comLimite(garantirCadastro(user).then(() => aceitou && registrarAceite())).catch((e) => console.warn('cadastro', e.message));
+  } finally {
+    cadastrando = false;
+    if (auth.currentUser) avisarPessoa();
+  }
 }
 export const esqueciSenha = (email) => sendPasswordResetEmail(auth, email);
 export const sair = () => signOut(auth);
 export const token = () => auth.currentUser?.getIdToken();
 
-export async function apagarConta() {
+export const usaSenha = () => auth.currentUser.providerData.some((p) => p.providerId === 'password');
+
+/** Apaga tudo o que o site guarda da pessoa. Confirma quem é antes de mexer nos dados. */
+export async function apagarConta(senha) {
   const u = auth.currentUser;
-  // O Firebase só apaga a conta com login recente: verifica antes de mexer nos dados.
-  const login = Date.parse(u.metadata.lastSignInTime);
-  if (agora() - login > 4 * 60 * 1000) throw Object.assign(new Error(), { code: 'auth/requires-recent-login' });
+  if (usaSenha()) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, senha));
+  else await reauthenticateWithPopup(u, new GoogleAuthProvider());
   const meus = (await get(ref(db, `boloes/${u.uid}`))).val() || {};
   for (const id of Object.keys(meus)) await apagarBolao(id);
   const recebidos = (await get(ref(db, `comigo/${u.uid}`)).catch(() => null))?.val() || {};
@@ -92,6 +142,36 @@ export async function apagarConta() {
   if (meu) await update(ref(db), { [`publico/${u.uid}`]: null, [`arrobas/${meu.arroba}`]: null });
   await remove(ref(db, `usuarios/${u.uid}`));
   await deleteUser(u);
+}
+
+export async function apagarMeusJogos() {
+  const meus = (await get(ref(db, `boloes/${auth.currentUser.uid}`))).val() || {};
+  for (const id of Object.keys(meus)) await apagarBolao(id);
+}
+
+/** Cópia de tudo o que o site guarda sobre a pessoa (LGPD, art. 18). */
+export async function juntarMeusDados() {
+  const u = auth.currentUser;
+  const ler = async (c) => (await get(ref(db, `${c}/${u.uid}`)).catch(() => null))?.val() || null;
+  const [cadastro, publico, boloes, membros, recebidos] = await Promise.all(['usuarios', 'publico', 'boloes', 'membros', 'comigo'].map(ler));
+  const data = (n) => (n ? new Date(n).toISOString() : null);
+  const pessoas = Object.fromEntries(await Promise.all(
+    [...new Set([...Object.values(membros || {}).flatMap(Object.keys), ...Object.values(recebidos || {})])].map(async (uid) => [uid, await lerPublico(uid)]),
+  ));
+  const quem = (uid) => ({ nome: pessoas[uid].nome, arroba: pessoas[uid].arroba });
+  return {
+    geradoEm: new Date().toISOString(),
+    conta: {
+      nome: cadastro?.nome || u.displayName, email: u.email, arroba: publico?.arroba || null, criadaEm: data(cadastro?.criadoEm) || u.metadata.creationTime,
+      ultimoLogin: u.metadata.lastSignInTime, entraCom: u.providerData.map((p) => (p.providerId === 'password' ? 'e-mail e senha' : 'Google')), fotoDoGoogle: u.photoURL || null,
+    },
+    aceite: cadastro?.aceite ? { versao: cadastro.aceite.versao, em: data(cadastro.aceite.em) } : null,
+    boloes: Object.entries(boloes || {}).map(([id, v]) => {
+      const { criadoEm, expiraEm, ...b } = abrirBolao(id, v);
+      return { ...b, criadoEm: data(criadoEm), apagadoEm: data(expiraEm), compartilhadoCom: Object.entries(membros?.[id] || {}).map(([uid, p]) => ({ ...quem(uid), pode: poder(p) })) };
+    }),
+    boloesRecebidos: Object.entries(recebidos || {}).map(([id, uid]) => ({ id, de: quem(uid) })),
+  };
 }
 
 // --- perfil público: nome e @ -------------------------------------------------
@@ -176,8 +256,12 @@ function abrirBolao(id, v) {
 const guardarJogo = (j) => ({
   d: paraTexto(j.dezenas), ...(j.extra?.trim() ? { x: j.extra.trim().slice(0, 40) } : {}), ...(j.nome?.trim() ? { p: j.nome.trim().slice(0, 60) } : {}),
 });
-const guardarJogos = (jogos, inicio = 0) => Object.fromEntries(jogos.map((j, i) => ['j' + String(inicio + i).padStart(5, '0'), guardarJogo(j)]));
+// A ordem vem do número; o fim sorteado evita que duas pessoas gravem no mesmo lugar.
+const sorteio = () => Math.random().toString(36).slice(2, 6).padEnd(4, '0');
+const guardarJogos = (jogos, inicio = 0) => Object.fromEntries(jogos.map((j, i) => [`j${String(inicio + i).padStart(5, '0')}${sorteio()}`, guardarJogo(j)]));
 const caminho = (id = '') => ref(db, `boloes/${auth.currentUser.uid}/${id}`);
+/** Lugar do bolão no banco: na minha conta ou na de quem compartilhou. */
+const lugar = (b, resto = '') => ref(db, `boloes/${b.dono?.uid || auth.currentUser.uid}/${b.id}${resto}`);
 
 /** Acompanha os bolões e apaga os que passaram de 90 dias. */
 export function observarBoloes(f, falha) {
@@ -201,12 +285,13 @@ export async function criarBolao({ loteria = 'mega', nome, concurso, jogos }) {
   return r.key;
 }
 export async function somarJogos(bolao, jogos) {
-  const ultimo = Math.max(-1, ...bolao.jogos.map((j) => Number(j.id.slice(1)) || 0));
+  const ultimo = Math.max(-1, ...bolao.jogos.map((j) => Number(j.id.slice(1, 6)) || 0));
   const novos = guardarJogos(jogos, ultimo + 1);
-  await update(caminho(bolao.id), Object.fromEntries(Object.entries(novos).map(([k, v]) => [`jogos/${k}`, v])));
+  await update(lugar(bolao), Object.fromEntries(Object.entries(novos).map(([k, v]) => [`jogos/${k}`, v])));
 }
 export const mudarBolao = (id, dados) => update(caminho(id), dados);
-export const mudarJogo = (id, jogo) => set(caminho(`${id}/jogos/${jogo.id}`), guardarJogo(jogo));
+export const mudarJogo = (b, jogo) => set(lugar(b, `/jogos/${jogo.id}`), guardarJogo(jogo));
+export const removerJogo = (b, id) => remove(lugar(b, `/jogos/${id}`));
 export async function apagarBolao(id) {
   const uid = auth.currentUser.uid;
   const quem = (await get(ref(db, `membros/${uid}/${id}`)).catch(() => null))?.val() || {};
@@ -214,50 +299,64 @@ export async function apagarBolao(id) {
   for (const m of Object.keys(quem)) { caminhos[`membros/${uid}/${id}/${m}`] = null; caminhos[`comigo/${m}/${id}`] = null; }
   await update(ref(db), caminhos);
 }
-export const guardarResultado = (id, r, lot = 'mega') => update(caminho(id), {
+export const guardarResultado = (b, r) => update(lugar(b), {
   resultado: r && {
     d: paraTexto(r.dezenas), fonte: r.fonte, em: agora(),
     ...(r.dezenas2 ? { d2: paraTexto(r.dezenas2) } : {}), ...(r.extra ? { x: r.extra.slice(0, 40) } : {}),
     ...(r.concurso ? { concurso: r.concurso } : {}), ...(r.data ? { data: r.data } : {}),
-    ...(r.premios && Object.keys(r.premios).length ? { premios: lot === 'mega' ? trocarChaves(r.premios, { p1: 'f6', p2: 'f5', p3: 'f4' }) : r.premios } : {}),
+    ...(r.premios && Object.keys(r.premios).length ? { premios: b.loteria === 'mega' ? trocarChaves(r.premios, { p1: 'f6', p2: 'f5', p3: 'f4' }) : r.premios } : {}),
   },
 });
 
 // --- compartilhamento ----------------------------------------------------------
 // membros/{dono}/{bolao}/{convidado} dá o acesso; comigo/{convidado}/{bolao} é o atalho.
-export const compartilhar = (id, uid) => update(ref(db), { [`membros/${auth.currentUser.uid}/${id}/${uid}`]: serverTimestamp(), [`comigo/${uid}/${id}`]: auth.currentUser.uid });
+// Quem recebe sempre vê e confere; o dono escolhe o que mais essa pessoa pode fazer.
+export const PODERES = ['adicionar', 'editar', 'remover'];
+export const poder = (v) => Object.fromEntries(PODERES.map((p) => [p, v?.[p] === true]));
+const guardarPoder = (p) => (PODERES.some((k) => p[k]) ? { em: serverTimestamp(), ...poder(p) } : serverTimestamp());
+export const compartilhar = (id, uid, pode) => update(ref(db), { [`membros/${auth.currentUser.uid}/${id}/${uid}`]: guardarPoder(pode), [`comigo/${uid}/${id}`]: auth.currentUser.uid });
+export const mudarPoder = (id, uid, pode) => set(ref(db, `membros/${auth.currentUser.uid}/${id}/${uid}`), guardarPoder(pode));
 export const descompartilhar = (id, uid) => update(ref(db), { [`membros/${auth.currentUser.uid}/${id}/${uid}`]: null, [`comigo/${uid}/${id}`]: null });
 export const sairDoBolao = (b) => update(ref(db), { [`membros/${b.dono.uid}/${b.id}/${auth.currentUser.uid}`]: null, [`comigo/${auth.currentUser.uid}/${b.id}`]: null });
 
 const lerPublico = async (uid) => ({ uid, ...((await get(ref(db, `publico/${uid}`)).catch(() => null))?.val() || { nome: 'Conta apagada', arroba: '' }) });
 
+const abrirMembros = async (v) => (await Promise.all(Object.entries(v || {}).map(async ([uid, p]) => ({ ...await lerPublico(uid), pode: poder(p) })))).sort((a, b) => a.nome.localeCompare(b.nome));
+
 export function observarMembros(id, f, falha) {
-  return onValue(ref(db, `membros/${auth.currentUser.uid}/${id}`), async (s) => {
-    f((await Promise.all(Object.keys(s.val() || {}).map(lerPublico))).sort((a, b) => a.nome.localeCompare(b.nome)));
-  }, falha);
+  return onValue(ref(db, `membros/${auth.currentUser.uid}/${id}`), async (s) => f(await abrirMembros(s.val())), falha);
+}
+
+/** Com quem compartilhei cada bolão: { bolao: [pessoas] }. */
+export function observarCompartilhados(f) {
+  return onValue(ref(db, `membros/${auth.currentUser.uid}`), async (s) => {
+    f(Object.fromEntries(await Promise.all(Object.entries(s.val() || {}).map(async ([id, v]) => [id, await abrirMembros(v)]))));
+  }, (e) => { console.warn('membros', e.message); f({}); });
 }
 
 /** Bolões que outras pessoas compartilharam comigo, atualizados ao vivo. */
 export function observarRecebidos(f) {
   const abertos = new Map(); // id -> { dono, parar, bolao }
   const publicar = () => {
-    if ([...abertos.values()].some((x) => x.bolao === undefined)) return; // espera todos responderem
-    f([...abertos.values()].map((x) => x.bolao).filter(Boolean));
+    if ([...abertos.values()].some((x) => x.bolao === undefined || (x.bolao && x.pode === undefined))) return; // espera todos responderem
+    f([...abertos.values()].filter((x) => x.bolao).map((x) => ({ ...x.bolao, pode: x.pode })));
   };
   const parar = onValue(ref(db, `comigo/${auth.currentUser.uid}`), (s) => {
     const agoraTem = s.val() || {};
     for (const [id, x] of abertos) if (agoraTem[id] !== x.dono) { x.parar(); abertos.delete(id); }
     for (const [id, dono] of Object.entries(agoraTem)) {
       if (abertos.has(id)) continue;
-      const x = { dono, bolao: undefined, parar: () => {} };
+      const x = { dono, bolao: undefined, pode: undefined, parar: () => {} };
       abertos.set(id, x);
       const quem = lerPublico(dono);
-      x.parar = onValue(ref(db, `boloes/${dono}/${id}`), async (v) => {
+      const pararPoder = onValue(ref(db, `membros/${dono}/${id}/${auth.currentUser.uid}`), (v) => { x.pode = poder(v.val()); publicar(); }, () => { x.pode = poder(null); publicar(); });
+      const pararBolao = onValue(ref(db, `boloes/${dono}/${id}`), async (v) => {
         const valor = v.val(), d = await quem;
         if (abertos.get(id) !== x) return;
         x.bolao = valor && valor.expiraEm > agora() ? { ...abrirBolao(id, valor), dono: d } : null;
         publicar();
       }, () => { x.bolao = null; publicar(); }); // vencido ou acesso retirado
+      x.parar = () => { pararPoder(); pararBolao(); };
     }
     publicar();
   }, (e) => { console.warn('compartilhados', e.message); f([]); });
@@ -282,7 +381,8 @@ const ERROS = {
   'auth/unauthorized-domain': 'Este endereço ainda não está liberado no Firebase (Authentication > Configurações > Domínios autorizados).',
   'auth/operation-not-allowed': 'Este tipo de login ainda não foi ativado no Firebase (Authentication > Método de login).',
   'auth/configuration-not-found': 'O login ainda não foi ativado no Firebase (Authentication > Começar).',
-  'auth/requires-recent-login': 'Por segurança, saia, entre de novo e repita a exclusão em até 4 minutos.',
+  'auth/requires-recent-login': 'Por segurança, saia, entre de novo e repita a exclusão.',
+  'auth/user-mismatch': 'Escolha a mesma conta Google com que você entrou.',
 };
 export function explicar(e) {
   if (ERROS[e?.code]) return ERROS[e.code];

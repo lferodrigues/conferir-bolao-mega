@@ -5,8 +5,10 @@ import '@fontsource-variable/archivo/wdth.css';
 import './estilo.css';
 import Landing from './telas/Landing.jsx';
 import Instalar from './partes/Instalar.jsx';
+import Cookies from './partes/Cookies.jsx';
 
 const Sistema = lazy(() => import('./Sistema.jsx'));
+const Legal = lazy(() => import('./telas/Legal.jsx'));
 
 // Bloqueia o menu do botão direito. Nos campos de texto ele continua,
 // senão ninguém consegue colar e-mail e senha no celular.
@@ -33,9 +35,11 @@ createRoot(document.getElementById('raiz')).render(
       <Suspense fallback={<div className="carregando" role="status">Carregando…</div>}>
         <Routes>
           <Route path="/" element={<Landing />} />
+          {['privacidade', 'termos', 'cookies'].map((p) => <Route key={p} path={`/${p}`} element={<Legal pagina={p} />} />)}
           <Route path="/*" element={<Sistema />} />
         </Routes>
       </Suspense>
+      <Cookies />
       <Instalar />
     </BrowserRouter>
   </StrictMode>,

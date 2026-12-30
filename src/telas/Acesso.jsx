@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { cadastrar, entrar, entrarComGoogle, esqueciSenha, explicar } from '../dados/firebase.js';
 import Icone, { Google } from '../partes/Icone.jsx';
 import Rodape from '../partes/Rodape.jsx';
+import { CaixasAceite, FALTA_ACEITE } from '../partes/Aceite.jsx';
+import { abrirCookies } from '../dados/cookies.js';
 
 export default function Acesso({ modo }) {
   const novo = modo === 'cadastro';
@@ -11,18 +13,27 @@ export default function Acesso({ modo }) {
   const [recado, setRecado] = useState('');
   const [indo, setIndo] = useState('');
   const [ver, setVer] = useState(false);
+  const [aceite, setAceite] = useState({ idade: false, termos: false });
+  const aceitou = aceite.idade && aceite.termos;
   const campo = (k) => ({ name: k, value: v[k], onChange: (e) => setV({ ...v, [k]: e.target.value }) });
 
   async function tentar(qual, f) {
     setErro(''); setRecado(''); setIndo(qual);
     try { await f(); } catch (e) { setErro(explicar(e)); } finally { setIndo(''); }
   }
+  // O aviso de cookies volta a cada login, com a escolha atual.
+  const entrou = (f) => async () => { await f(); abrirCookies(); };
+  function google() {
+    if (novo && !aceitou) { setErro(FALTA_ACEITE); return; }
+    tentar('google', entrou(() => entrarComGoogle(novo && aceitou)));
+  }
   function enviar(e) {
     e.preventDefault();
     const email = v.email.trim(), nome = v.nome.trim().replace(/\s+/g, ' ');
     if (novo && nome.split(' ').length < 2) { setErro('Digite seu nome completo, com sobrenome.'); return; }
     if (novo && v.senha.length < 8) { setErro('Use uma senha com pelo menos 8 caracteres.'); return; }
-    tentar('email', () => (novo ? cadastrar({ nome, email, senha: v.senha }) : entrar({ email, senha: v.senha })));
+    if (novo && !aceitou) { setErro(FALTA_ACEITE); return; }
+    tentar('email', entrou(() => (novo ? cadastrar({ nome, email, senha: v.senha }) : entrar({ email, senha: v.senha }))));
   }
   function recuperar() {
     const email = v.email.trim();
@@ -39,7 +50,8 @@ export default function Acesso({ modo }) {
         <Link to="/" className="acesso-marca"><img src="/logo.webp" width="260" height="142" alt="Confere-Mega, voltar ao início" /></Link>
         <section className="folha">
           <h1>{novo ? 'Criar conta' : 'Entrar'}</h1>
-          <button type="button" className="botao google" disabled={!!indo} onClick={() => tentar('google', entrarComGoogle)}>
+          {novo && <CaixasAceite valor={aceite} aoMudar={(x) => { setAceite(x); setErro(''); }} />}
+          <button type="button" className="botao google" disabled={!!indo} onClick={google}>
             <Google />{indo === 'google' ? 'Aguardando o Google…' : 'Continuar com o Google'}
           </button>
           <p className="ou"><span>ou use seu e-mail</span></p>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { criarBolao, explicar, somarJogos } from '../dados/firebase.js';
 import { iaLigada, lerComIa } from '../dados/ia.js';
 import { lerArquivos, montarPagina } from '../leitor/index.js';
@@ -32,7 +32,8 @@ export default function Novo() {
   const { boloes } = useSistema();
   const [busca, setBusca] = useSearchParams();
   const ir = useNavigate();
-  const alvo = busca.get('bolao') ? boloes?.find((b) => b.id === busca.get('bolao') && !b.dono) : null;
+  const pedido = busca.get('bolao'); // adicionar em um bolão que já existe, meu ou recebido com permissão
+  const alvo = pedido ? boloes?.find((b) => b.id === pedido && (!b.dono || b.pode.adicionar)) : null;
 
   const [paginas, setPaginas] = useState([]);
   const [andar, setAndar] = useState(null);
@@ -145,6 +146,7 @@ export default function Novo() {
     setErro('');
     if (ruins) { setErro('Ainda há jogo com leitura incompleta. Corrija ou remova os jogos marcados em amarelo.'); return; }
     if (alvo && grupos.some((g) => g.l.id !== alvo.loteria)) { setErro(`Este bolão é de ${loteria(alvo.loteria).nome}. Tire os jogos de outra loteria.`); return; }
+    if (pedido && !alvo) { setErro('Você não tem mais permissão para adicionar jogos neste bolão. Fale com quem compartilhou.'); return; }
     setSalvando(true);
     try {
       if (alvo) { await somarJogos(alvo, todos); ir(`/bolao/${alvo.id}`, { replace: true }); return; }
@@ -156,6 +158,9 @@ export default function Novo() {
       ir(ids.length === 1 ? `/bolao/${ids[0]}` : '/painel', { replace: true });
     } catch (x) { setErro(explicar(x)); setSalvando(false); }
   }
+
+  if (pedido && !boloes) return <div className="carregando" role="status">Abrindo…</div>;
+  if (pedido && !alvo && !paginas.length) return <Navigate to="/painel" replace />;
 
   const soltar = {
     onDragOver: (e) => { e.preventDefault(); setSobre(true); },

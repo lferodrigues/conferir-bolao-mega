@@ -16,6 +16,18 @@
         "criadoEm": {
           ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() : newData.val() === now)"
         },
+        "aceite": {
+          ".validate": "newData.hasChildren(['versao', 'em'])",
+          "versao": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "em": {
+            ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())"
+          },
+          "$outro": {
+            ".validate": false
+          }
+        },
         "$outro": {
           ".validate": false
         }
@@ -48,6 +60,7 @@
           },
           "jogos": {
             "$jogo": {
+              ".write": "auth != null && root.child('boloes').child($uid).child($bolao).child('expiraEm').val() > now && ((!data.exists() && newData.exists() && root.child('membros').child($uid).child($bolao).child(auth.uid).child('adicionar').val() === true) || (data.exists() && newData.exists() && root.child('membros').child($uid).child($bolao).child(auth.uid).child('editar').val() === true) || (data.exists() && !newData.exists() && newData.parent().hasChildren() && root.child('membros').child($uid).child($bolao).child(auth.uid).child('remover').val() === true))",
               ".validate": "newData.hasChildren(['d']) && $jogo.length <= 24",
               "d": {
                 ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9X]{1,6}(-[0-9X]{1,6})*$/) && (newData.parent().parent().parent().child('loteria').exists() || newData.val().matches(/^[0-6][0-9](-[0-6][0-9]){5,19}$/))"
@@ -64,6 +77,7 @@
             }
           },
           "resultado": {
+            ".write": "auth != null && root.child('boloes').child($uid).child($bolao).child('expiraEm').val() > now && root.child('membros').child($uid).child($bolao).child(auth.uid).child('editar').val() === true",
             ".validate": "newData.hasChildren(['d', 'fonte', 'em'])",
             "d": {
               ".validate": "newData.isString() && newData.val().length <= 260 && newData.val().matches(/^[0-9X]{1,6}(-[0-9X]{1,6})*$/)"
@@ -129,8 +143,24 @@
         ".read": "auth != null && auth.uid === $dono",
         "$bolao": {
           "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && (auth.uid === $dono || (auth.uid === $uid && !newData.exists()))",
-            ".validate": "newData.isNumber() && newData.val() === now && $uid !== $dono && root.child('publico').child($uid).exists() && root.child('boloes').child($dono).child($bolao).exists()"
+            ".validate": "((newData.isNumber() && newData.val() === now) || newData.hasChildren(['em'])) && $uid !== $dono && root.child('publico').child($uid).exists() && root.child('boloes').child($dono).child($bolao).exists()",
+            "em": {
+              ".validate": "newData.isNumber() && (newData.val() === now || newData.val() === data.val())"
+            },
+            "adicionar": {
+              ".validate": "newData.isBoolean()"
+            },
+            "editar": {
+              ".validate": "newData.isBoolean()"
+            },
+            "remover": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$outro": {
+              ".validate": false
+            }
           }
         }
       }

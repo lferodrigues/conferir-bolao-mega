@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ARROBA, apagarConta, explicar, limparArroba, sair, salvarPerfil } from '../dados/firebase.js';
+import { ARROBA, explicar, limparArroba, sair, salvarPerfil } from '../dados/firebase.js';
 import Modal from './Modal.jsx';
 import Icone from './Icone.jsx';
 import { BotaoInstalar } from './Instalar.jsx';
@@ -12,7 +12,6 @@ export default function Perfil({ pessoa, perfil, aoFechar }) {
   const [indo, setIndo] = useState('');
   const [erro, setErro] = useState('');
   const [recado, setRecado] = useState('');
-  const [apagar, setApagar] = useState(false);
 
   const limpo = nome.trim().replace(/\s+/g, ' ');
   const mudou = limpo !== (perfil?.nome || pessoa.nome) || arroba !== (perfil?.arroba || '');
@@ -29,19 +28,6 @@ export default function Perfil({ pessoa, perfil, aoFechar }) {
       await salvarPerfil({ nome: limpo, arroba, antigo: perfil?.arroba });
       setRecado('Perfil salvo.');
     });
-  }
-
-  if (apagar) {
-    return (
-      <Modal titulo="Apagar sua conta?" aoFechar={aoFechar}>
-        <p>Isso apaga a conta, o seu @ e todos os jogos salvos, também para quem recebeu seus bolões. Não dá para desfazer.</p>
-        {erro && <p className="aviso erro" role="alert"><Icone nome="alerta" />{erro}</p>}
-        <div className="acoes">
-          <button type="button" className="botao claro" onClick={() => setApagar(false)}>Manter conta</button>
-          <button type="button" className="botao perigo" disabled={!!indo} onClick={() => tentar('apagar', async () => { await apagarConta(); ir('/'); })}>{indo === 'apagar' ? 'Apagando…' : 'Apagar conta e jogos'}</button>
-        </div>
-      </Modal>
-    );
   }
 
   return (
@@ -63,7 +49,7 @@ export default function Perfil({ pessoa, perfil, aoFechar }) {
       <div className="acoes empilhadas">
         <BotaoInstalar />
         <button type="button" className="botao claro" onClick={async () => { await sair(); ir('/'); }}>Sair da conta</button>
-        <button type="button" className="botao-texto perigo" onClick={() => { setErro(''); setApagar(true); }}>Apagar minha conta</button>
+        <button type="button" className="botao-texto" onClick={() => { aoFechar(); ir('/meus-dados'); }}>Ver, baixar ou excluir meus dados</button>
       </div>
     </Modal>
   );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, sairDoBolao } from '../dados/firebase.js';
+import { apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, removerJogo, sairDoBolao } from '../dados/firebase.js';
 import { buscarResultado } from '../dados/resultado.js';
 import { conferirTudo, dd, resumo, trevos } from '../comum/conferencia.js';
 import { loteria, reais } from '../comum/loterias.js';
@@ -11,6 +11,7 @@ import EditarJogo from '../partes/Volante.jsx';
 import Modal from '../partes/Modal.jsx';
 import DigitarResultado from '../partes/DigitarResultado.jsx';
 import Compartilhar from '../partes/Compartilhar.jsx';
+import { emPalavras } from '../partes/Permissoes.jsx';
 
 export default function Bolao() {
   const { id } = useParams();
@@ -40,13 +41,15 @@ function Aberto({ b }) {
   const [dividir, setDividir] = useState(false);
   const [meuResultado, setMeuResultado] = useState(null); // conferência de quem recebeu o bolão: não é salva
   const recebido = Boolean(b.dono);
+  const pode = recebido ? b.pode : { adicionar: true, editar: true, remover: true };
+  const [tirar, setTirar] = useState(null); // jogo a remover
   const l = loteria(b.loteria);
 
   const r = b.resultado || meuResultado;
   const c = useMemo(() => r && conferirTudo(b.jogos.map((j, i) => ({ ...j, ordem: i + 1 })), r, b.loteria), [b.jogos, b.loteria, r]);
 
   async function aplicar(res) {
-    if (recebido) setMeuResultado(res); else await guardarResultado(b.id, res, b.loteria);
+    if (pode.editar) await guardarResultado(b, res); else setMeuResultado(res);
     setAgoraMesmo(true);
     setFiltro('todos');
   }
@@ -110,7 +113,10 @@ function Aberto({ b }) {
       <div className="cabeca">
         <h1>{b.nome}</h1>
         {recebido ? (
-          <button type="button" className="botao claro" onClick={() => setApagar(true)}>Sair do bolão</button>
+          <div className="acoes">
+            {pode.adicionar && <Link className="botao" to={`/novo?bolao=${b.id}`}><Icone nome="mais" />Adicionar jogos</Link>}
+            <button type="button" className="botao claro" onClick={() => setApagar(true)}>Sair do bolão</button>
+          </div>
         ) : (
           <div className="acoes">
             <Link className="botao claro" to={`/novo?bolao=${b.id}`}><Icone nome="mais" />Adicionar jogos</Link>
@@ -120,7 +126,8 @@ function Aberto({ b }) {
         )}
       </div>
 
-      {recebido && <p className="nota dono-nota">Compartilhado por {b.dono.nome}{b.dono.arroba ? `, @${b.dono.arroba}` : ''}. Você pode ver e conferir; só essa pessoa muda os jogos.</p>}
+      {recebido && <p className="nota dono-nota">Compartilhado por {b.dono.nome}{b.dono.arroba ? `, @${b.dono.arroba}` : ''}. Você pode {emPalavras(pode)}{pode.editar ? '' : ' e fazer a sua própria conferência'}.</p>}
+      {!recebido && b.membros.length > 0 && <p className="nota dono-nota">Compartilhado com {new Intl.ListFormat('pt-BR').format(b.membros.map((m) => `${m.nome} (${emPalavras(m.pode)})`))}.</p>}
 
       <section className={`resultado ${l.tipo} ${l.K > 7 || l.id === 'dupla' ? 'longo' : ''}`} aria-label="Resultado do sorteio">
         {r ? (
@@ -128,9 +135,9 @@ function Aberto({ b }) {
             <div className="resultado-topo">
               <p>
                 {l.nome}{r.concurso ? `, concurso ${r.concurso}` : ''}{r.data ? `, ${r.data}` : ''}
-                <small>{r.fonte === 'digitado' ? `Digitado por ${recebido && b.resultado ? b.dono.nome : 'você'}` : r.fonte === 'CAIXA' ? 'Fonte: Loterias CAIXA' : `Fonte: ${r.fonte}, que republica os resultados da CAIXA`}</small>
+                <small>{r.fonte === 'digitado' ? 'Resultado digitado, não veio da CAIXA' : r.fonte === 'CAIXA' ? 'Fonte: Loterias CAIXA' : `Fonte: ${r.fonte}, que republica os resultados da CAIXA`}</small>
               </p>
-              {(!recebido || !b.resultado) && <button type="button" className="botao-texto invertido" onClick={() => fazer(async () => { if (recebido) setMeuResultado(null); else await guardarResultado(b.id, null); setAgoraMesmo(false); })}>Trocar resultado</button>}
+              {(pode.editar || !b.resultado) && <button type="button" className="botao-texto invertido" onClick={() => fazer(async () => { if (b.resultado) await guardarResultado(b, null); setMeuResultado(null); setAgoraMesmo(false); })}>Trocar resultado</button>}
             </div>
             {r.dezenas2 && <h3>1º sorteio</h3>}
             <Sorteio l={l} dezenas={r.dezenas} />
@@ -188,13 +195,29 @@ function Aberto({ b }) {
                 {detalhe(j)}
               </span>
             )}
-            {!recebido && <button type="button" className="so-icone" aria-label={`Corrigir ${j.nome || `jogo ${j.ordem}`}`} onClick={() => setEditar(j)}><Icone nome="editar" /></button>}
+            {(pode.editar || pode.remover) && (
+              <span className="jogo-botoes">
+                {pode.editar && <button type="button" className="so-icone" aria-label={`Corrigir ${j.nome || `jogo ${j.ordem}`}`} onClick={() => setEditar(j)}><Icone nome="editar" /></button>}
+                {pode.remover && <button type="button" className="so-icone" aria-label={`Remover ${j.nome || `jogo ${j.ordem}`}`} onClick={() => setTirar(j)}><Icone nome="lixo" /></button>}
+              </span>
+            )}
           </li>
         ))}
       </ul>
 
       {editar && (
-        <EditarJogo jogo={editar} lot={b.loteria} aoFechar={() => setEditar(null)} aoSalvar={(d) => fazer(async () => { await mudarJogo(b.id, { ...d, id: editar.id }); setEditar(null); })} />
+        <EditarJogo jogo={editar} lot={b.loteria} aoFechar={() => setEditar(null)} aoSalvar={(d) => fazer(async () => { await mudarJogo(b, { ...d, id: editar.id }); setEditar(null); })} />
+      )}
+      {tirar && (
+        <Modal titulo={b.jogos.length > 1 ? 'Remover este jogo?' : 'Este é o único jogo'} aoFechar={() => setTirar(null)}>
+          {b.jogos.length > 1
+            ? <><Dezenas lista={tirar.dezenas} lot={b.loteria} extra={tirar.extra} /><p>O jogo sai de “{b.nome}” para todos que veem este bolão. Não dá para desfazer.</p></>
+            : <p>Um bolão precisa ter pelo menos um jogo. {recebido ? `Para tirar tudo, fale com ${b.dono.nome}.` : 'Para tirar tudo, apague o bolão.'}</p>}
+          <div className="acoes">
+            <button type="button" className="botao claro" onClick={() => setTirar(null)}>{b.jogos.length > 1 ? 'Manter jogo' : 'Fechar'}</button>
+            {b.jogos.length > 1 && <button type="button" className="botao perigo" onClick={() => { const { id } = tirar; setTirar(null); fazer(() => removerJogo(b, id)); }}>Remover jogo</button>}
+          </div>
+        </Modal>
       )}
       {dividir && <Compartilhar b={b} aoFechar={() => setDividir(false)} />}
       {apagar && recebido && (

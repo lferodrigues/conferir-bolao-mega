@@ -39,8 +39,9 @@ export default function Instalar() {
     if (jaTem || adiado()) return;
     // Só oferece sozinho quando dá para instalar de verdade neste navegador.
     if (!direto && !ios()) return;
-    const t = setTimeout(() => { if (!document.querySelector('dialog[open]')) abrirInstalacao(); }, 3500);
-    return () => clearTimeout(t);
+    // Um aviso de cada vez: espera a pessoa responder o de cookies.
+    const t = setInterval(() => { if (!document.querySelector('dialog[open], .cookies')) { clearInterval(t); abrirInstalacao(); } }, 3500);
+    return () => clearInterval(t);
   }, [direto, jaTem]);
 
   useEffect(() => {

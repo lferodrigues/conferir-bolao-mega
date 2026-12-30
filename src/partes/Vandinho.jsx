@@ -82,7 +82,7 @@ export default function Vandinho() {
               <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={400} aria-label="Sua pergunta para o Vandinho" placeholder="Ex.: 10 jogos na Lotofácil" />
               <button type="submit" className="botao" disabled={pensando || !texto.trim()}><Icone nome="mandar" />Perguntar</button>
             </form>
-            <p className="miudo">O Vandinho pode errar. A conversa não fica salva; não escreva dados pessoais. Loteria é para maiores de 18 anos.</p>
+            <p className="miudo">O Vandinho pode errar. O site não salva a conversa, mas a pergunta é processada pela Groq, nos Estados Unidos: não escreva dados pessoais. Loteria é para maiores de 18 anos.</p>
           </div>
         </div>
       </div>

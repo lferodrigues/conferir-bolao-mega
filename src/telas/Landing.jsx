@@ -64,7 +64,7 @@ const PASSOS = [
   { t: 'Compare a leitura com o recibo', p: 'Cada jogo aparece ao lado do recorte do seu comprovante. O sistema soma o valor pago para avisar se faltou algum jogo e deixa você corrigir marcando no volante. Recibos de loterias diferentes no mesmo PDF são separados sozinhos.', img: 'revisar', alt: 'Tela de revisão com o recorte do recibo ao lado das dezenas lidas' },
   { t: 'Busque ou digite o resultado', p: 'Um toque busca o resultado oficial do concurso impresso no recibo. Se preferir, digite os números sorteados.', img: 'resultado', alt: 'Tela do bolão com o botão Buscar resultado oficial e seis campos para digitar as dezenas' },
   { t: 'Veja jogo por jogo', p: 'As dezenas certas ficam circuladas, os premiados sobem para o topo e o resumo vai para o grupo do bolão em um toque.', img: 'conferir', alt: 'Tela da conferência com jogos premiados no topo e dezenas certas circuladas' },
-  { t: 'Compartilhe pelo @', p: 'Cada pessoa tem um @ no sistema. Digite o @ dos colegas e o bolão aparece na conta deles, com os jogos e o resultado ao vivo. Só você muda os jogos.', img: 'compartilhar', alt: 'Janela Compartilhar bolão com a busca por @ e a lista de quem já tem acesso' },
+  { t: 'Compartilhe pelo @', p: 'Cada pessoa tem um @ no sistema. Digite o @ dos colegas e o bolão aparece na conta deles, com os jogos e o resultado ao vivo. Você decide quem só vê e quem pode adicionar, editar ou remover jogos.', img: 'compartilhar', alt: 'Janela Compartilhar bolão com a busca por @, as permissões e a lista de quem já tem acesso' },
 ];
 
 export default function Landing() {
@@ -136,6 +136,8 @@ export default function Landing() {
           <dl>
             <div><dt>Seus jogos ficam 90 dias</dt><dd>É o mesmo prazo impresso no recibo para retirar o prêmio. Depois disso eles são apagados.</dd></div>
             <div><dt>O PDF e a foto não são guardados</dt><dd>A leitura acontece no seu aparelho. Só dezenas, nomes e concurso vão para a sua conta, e só vê um bolão quem você escolher.</dd></div>
+            <div><dt>Seus dados são seus</dt><dd>Veja, baixe ou exclua tudo quando quiser. A <Link to="/privacidade">Política de Privacidade</Link> mostra o que usamos e por quê.</dd></div>
+            <div><dt>Só para maiores de 18 anos</dt><dd>O site não vende apostas. Ele só confere as que você já fez.</dd></div>
             <div><dt>Funciona como aplicativo</dt><dd>Instale no celular ou no computador sem passar por loja. No iPhone, pelo menu Compartilhar.</dd></div>
             <div><dt>O recibo continua valendo</dt><dd>O sistema ajuda a conferir, mas quem comprova a aposta é o recibo impresso. Guarde-o.</dd></div>
           </dl>

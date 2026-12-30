@@ -17,7 +17,9 @@ Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](http
 - Confere a quantidade de jogos com o valor pago impresso no recibo e avisa se faltar algum.
 - Busca o resultado oficial pelo número do concurso ou aceita as dezenas digitadas. Se o concurso ainda não foi sorteado, ele avisa e nunca usa o sorteio anterior.
 - Guarda os jogos por 90 dias, separados por usuário.
-- Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem recebe vê os jogos e o resultado ao vivo; só o dono muda.
+- Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem compartilha decide se a outra pessoa pode **apenas visualizar** ou também **adicionar**, **editar** e **remover** jogos.
+- Aba **Meus jogos** com tudo em um lugar: feitos por você, compartilhados com você (e por quem) e os que você compartilhou.
+- Privacidade conforme a LGPD: aceite no cadastro, aviso de cookies a cada login e tela **Meus dados** para ver, baixar e excluir tudo.
 - **Vandinho**, a inteligência artificial da página inicial, tira dúvidas sobre regras, preços e probabilidade das loterias da CAIXA. Ele não fala de outro assunto.
 - Login com Google ou com e-mail e senha.
 - PWA: instala no celular e no computador, com pop-up próprio.
@@ -44,7 +46,7 @@ No [console do Firebase](https://console.firebase.google.com/project/confere-meg
 2. **Authentication > Configurações > Domínios autorizados**: adicione o endereço do site no Vercel (por exemplo, `conferir-bolao-mega.vercel.app`) e o seu domínio próprio, se tiver.
 3. **Realtime Database > Regras**: apague o que estiver lá, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
 
-**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
+**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento, as permissões, o registro do aceite e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
 
 Sem o passo 3, o banco fica fechado para todos ou aberto para qualquer pessoa, dependendo de como foi criado.
 
@@ -106,10 +108,27 @@ Preços e dias de sorteio foram conferidos em dezembro de 2026. Se a CAIXA mudar
 | --- | --- |
 | `arrobas/{@}` | de quem é cada @, para não repetir |
 | `publico/{pessoa}` | nome e @, que outros usuários podem ver |
-| `membros/{dono}/{bolao}/{pessoa}` | quem tem acesso ao bolão |
+| `membros/{dono}/{bolao}/{pessoa}` | quem tem acesso ao bolão e o que pode fazer: `adicionar`, `editar`, `remover` |
 | `comigo/{pessoa}/{bolao}` | atalho para os bolões recebidos |
 
 Um usuário só encontra outro digitando o @ exato: não dá para listar as pessoas cadastradas.
+
+As permissões são garantidas pelas regras do banco, não só pela tela. Quem edita também lança o resultado. Só o dono muda o nome, apaga o bolão ou dá acesso a alguém, e um convidado não consegue remover o último jogo.
+
+## Privacidade e LGPD
+
+| Onde | O que faz |
+| --- | --- |
+| `/privacidade`, `/termos`, `/cookies` | os documentos, abertos a qualquer visitante |
+| Cadastro | duas caixas desmarcadas: idade e aceite. A versão e a hora ficam em `usuarios/{pessoa}/aceite` |
+| Aviso de cookies | na primeira visita e a cada login. O Google Analytics só é carregado com permissão |
+| `/meus-dados` | ver, baixar (JSON), corrigir e excluir jogos ou a conta inteira |
+
+Tudo o que os textos dizem sobre dados e cookies vem de `src/comum/privacidade.js`. Se o tratamento mudar, atualize esse arquivo e a `VERSAO`: o site pede o aceite de novo a todos.
+
+**Se você publicar a sua própria cópia**, troque `RESPONSAVEL` e `CONTATO` nesse arquivo, porque você passa a ser o controlador dos dados. Os textos são um ponto de partida e não substituem a revisão de um advogado.
+
+Na conta do Groq, ative **Zero Data Retention** em *Data Controls* para que ele não retenha imagens nem perguntas. Se ativar, ajuste os prazos em `src/comum/privacidade.js`.
 
 ## Estrutura
 
@@ -120,8 +139,8 @@ public/               logo, ícones, manifesto, service worker e telas da landin
 src/comum/            conferência, probabilidades, Vandinho e resultados
 src/dados/            Firebase, resultado e IA
 src/leitor/           leitura de PDF e foto
-src/partes/           câmera, perfil, compartilhamento, Vandinho e outras peças
-src/telas/            landing page, login, cadastro, painel, envio e conferência
+src/partes/           câmera, perfil, compartilhamento, permissões, cookies, Vandinho e outras peças
+src/telas/            landing page, documentos, login, cadastro, meus jogos, envio, conferência e meus dados
 testes/               testes automáticos, com recibos inventados
 ```
 
