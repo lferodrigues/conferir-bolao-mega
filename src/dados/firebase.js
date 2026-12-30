@@ -10,6 +10,7 @@ import {
 import {
   getDatabase, ref, get, set, update, push, remove, onValue, serverTimestamp, connectDatabaseEmulator,
 } from 'firebase/database';
+import { paraWebp } from './imagem.js';
 import { PRAZO, deTexto, paraTexto } from '../comum/conferencia.js';
 import { VERSAO } from '../comum/privacidade.js';
 import { observarCookies, permitiuEstatisticas } from './cookies.js';
@@ -154,6 +155,7 @@ export async function juntarMeusDados() {
   const u = auth.currentUser;
   const ler = async (c) => (await get(ref(db, `${c}/${u.uid}`)).catch(() => null))?.val() || null;
   const [cadastro, publico, boloes, membros, recebidos] = await Promise.all(['usuarios', 'publico', 'boloes', 'membros', 'comigo'].map(ler));
+  const arquivos = Object.fromEntries(await Promise.all(Object.keys(boloes || {}).map(async (id) => [id, Object.values((await get(ref(db, `arquivos/${u.uid}/${id}`)).catch(() => null))?.val() || {})])));
   const data = (n) => (n ? new Date(n).toISOString() : null);
   const pessoas = Object.fromEntries(await Promise.all(
     [...new Set([...Object.values(membros || {}).flatMap(Object.keys), ...Object.values(recebidos || {})])].map(async (uid) => [uid, await lerPublico(uid)]),
@@ -163,12 +165,12 @@ export async function juntarMeusDados() {
     geradoEm: new Date().toISOString(),
     conta: {
       nome: cadastro?.nome || u.displayName, email: u.email, arroba: publico?.arroba || null, criadaEm: data(cadastro?.criadoEm) || u.metadata.creationTime,
-      ultimoLogin: u.metadata.lastSignInTime, entraCom: u.providerData.map((p) => (p.providerId === 'password' ? 'e-mail e senha' : 'Google')), fotoDoGoogle: u.photoURL || null,
+      ultimoLogin: u.metadata.lastSignInTime, entraCom: u.providerData.map((p) => (p.providerId === 'password' ? 'e-mail e senha' : 'Google')), foto: publico?.foto || null, fotoDoGoogle: u.photoURL || null,
     },
     aceite: cadastro?.aceite ? { versao: cadastro.aceite.versao, em: data(cadastro.aceite.em) } : null,
     boloes: Object.entries(boloes || {}).map(([id, v]) => {
       const { criadoEm, expiraEm, ...b } = abrirBolao(id, v);
-      return { ...b, criadoEm: data(criadoEm), apagadoEm: data(expiraEm), compartilhadoCom: Object.entries(membros?.[id] || {}).map(([uid, p]) => ({ ...quem(uid), pode: poder(p) })) };
+      return { ...b, criadoEm: data(criadoEm), apagadoEm: data(expiraEm), arquivos: arquivos[id].map((a) => ({ nome: a.nome, bytes: a.tamanho, enviadoEm: data(a.em) })), compartilhadoCom: Object.entries(membros?.[id] || {}).map(([uid, p]) => ({ ...quem(uid), pode: poder(p) })) };
     }),
     boloesRecebidos: Object.entries(recebidos || {}).map(([id, uid]) => ({ id, de: quem(uid) })),
   };
@@ -187,11 +189,11 @@ export function sugerirArroba(nome) {
 }
 
 const negado = (e) => /permission.denied/i.test(`${e?.code} ${e?.message}`);
-async function gravarPerfil(uid, { nome, arroba, antigo }) {
+async function gravarPerfil(uid, { nome, arroba, antigo, foto }) {
   await update(ref(db), {
     ...(antigo && antigo !== arroba ? { [`arrobas/${antigo}`]: null } : {}),
     [`arrobas/${arroba}`]: uid,
-    [`publico/${uid}`]: { nome, arroba },
+    [`publico/${uid}`]: { nome, arroba, ...(foto ? { foto } : {}) },
   });
 }
 
@@ -217,13 +219,13 @@ export function observarPerfil(f) {
   }, (e) => { console.warn('perfil', e.message); f(null); });
 }
 
-export async function salvarPerfil({ nome, arroba, antigo }) {
+export async function salvarPerfil({ nome, arroba, antigo, foto }) {
   const u = auth.currentUser;
   if (arroba !== antigo) {
     const dono = (await get(ref(db, `arrobas/${arroba}`))).val();
     if (RESERVADOS.test(arroba) || (dono && dono !== u.uid)) throw Object.assign(new Error(), { code: 'app/arroba-em-uso' });
   }
-  await gravarPerfil(u.uid, { nome, arroba, antigo });
+  await gravarPerfil(u.uid, { nome, arroba, antigo, foto });
   await set(ref(db, `usuarios/${u.uid}/nome`), nome).catch((e) => console.warn('nome', e.message));
   await updateProfile(u, { displayName: nome });
   avisarPessoa();
@@ -297,8 +299,65 @@ export async function apagarBolao(id) {
   const quem = (await get(ref(db, `membros/${uid}/${id}`)).catch(() => null))?.val() || {};
   const caminhos = { [`boloes/${uid}/${id}`]: null };
   for (const m of Object.keys(quem)) { caminhos[`membros/${uid}/${id}/${m}`] = null; caminhos[`comigo/${m}/${id}`] = null; }
+  await apagarArquivos(id);
   await update(ref(db), caminhos);
 }
+
+// --- arquivos dos recibos --------------------------------------------------------
+// arquivos/ guarda a ficha e conteudos/ guarda o arquivo em pedaços de texto. Ficam
+// fora de boloes/ para a lista de jogos não baixar os arquivos junto.
+export const LIMITE_ARQUIVO = 12 * 1024 * 1024;
+const PEDACO = 750000; // múltiplo de 3: cada pedaço vira texto sozinho, sem sobra
+const donoDe = (b) => b.dono?.uid || auth.currentUser.uid;
+const nomeLimpo = (n) => n.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').trim().slice(-90) || 'recibo';
+
+const emTexto = (blob) => new Promise((ok, falha) => {
+  const l = new FileReader();
+  l.onload = () => ok(l.result.slice(l.result.indexOf(',') + 1));
+  l.onerror = () => falha(l.error);
+  l.readAsDataURL(blob);
+});
+
+/** Guarda o PDF como veio; foto vira WebP para ocupar menos espaço. */
+export async function guardarArquivo(b, arquivo) {
+  const pdf = arquivo.type === 'application/pdf' || /\.pdf$/i.test(arquivo.name || '');
+  const corpo = pdf ? arquivo : await paraWebp(arquivo, { lado: 2400, qualidade: 0.82 });
+  if (corpo.size > LIMITE_ARQUIVO) throw Object.assign(new Error(), { code: 'app/arquivo-grande' });
+  const nome = nomeLimpo(arquivo.name || 'Foto.webp');
+  const pai = `${donoDe(b)}/${b.id}`, id = push(ref(db, `arquivos/${pai}`)).key;
+  const partes = Math.ceil(corpo.size / PEDACO);
+  for (let i = 0; i < partes; i++) {
+    await set(ref(db, `conteudos/${pai}/${id}/p${String(i).padStart(2, '0')}`), await emTexto(corpo.slice(i * PEDACO, (i + 1) * PEDACO)));
+  }
+  // A ficha vai por último: só aparece na lista o que chegou inteiro.
+  await set(ref(db, `arquivos/${pai}/${id}`), {
+    nome: pdf ? nome : `${nome.replace(/\.[a-z0-9]{2,5}$/i, '')}.webp`, tipo: pdf ? 'application/pdf' : 'image/webp', tamanho: corpo.size, partes, em: serverTimestamp(),
+  });
+}
+export function observarArquivos(b, f) {
+  return onValue(ref(db, `arquivos/${donoDe(b)}/${b.id}`), (s) => f(Object.entries(s.val() || {}).map(([id, a]) => ({ id, ...a })).sort((x, y) => x.em - y.em)), () => f([]));
+}
+export async function baixarArquivo(b, a) {
+  const pedacos = [];
+  for (let i = 0; i < a.partes; i++) {
+    const t = (await get(ref(db, `conteudos/${donoDe(b)}/${b.id}/${a.id}/p${String(i).padStart(2, '0')}`))).val();
+    if (!t) throw Object.assign(new Error(), { code: 'app/arquivo-sumiu' });
+    pedacos.push(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)));
+  }
+  return new Blob(pedacos, { type: a.tipo === 'application/pdf' ? 'application/pdf' : 'image/webp' });
+}
+export async function apagarArquivo(b, id) {
+  await remove(ref(db, `arquivos/${donoDe(b)}/${b.id}/${id}`));
+  await remove(ref(db, `conteudos/${donoDe(b)}/${b.id}/${id}`));
+}
+async function apagarArquivos(id) {
+  const uid = auth.currentUser.uid;
+  for (const c of ['arquivos', 'conteudos']) {
+    // Com as regras antigas não existe arquivo guardado, e a recusa não pode impedir de apagar os jogos.
+    await remove(ref(db, `${c}/${uid}/${id}`)).catch((e) => { if (!negado(e)) throw e; });
+  }
+}
+
 export const guardarResultado = (b, r) => update(lugar(b), {
   resultado: r && {
     d: paraTexto(r.dezenas), fonte: r.fonte, em: agora(),
@@ -311,7 +370,7 @@ export const guardarResultado = (b, r) => update(lugar(b), {
 // --- compartilhamento ----------------------------------------------------------
 // membros/{dono}/{bolao}/{convidado} dá o acesso; comigo/{convidado}/{bolao} é o atalho.
 // Quem recebe sempre vê e confere; o dono escolhe o que mais essa pessoa pode fazer.
-export const PODERES = ['adicionar', 'editar', 'remover'];
+export const PODERES = ['adicionar', 'editar', 'remover', 'baixar'];
 export const poder = (v) => Object.fromEntries(PODERES.map((p) => [p, v?.[p] === true]));
 const guardarPoder = (p) => (PODERES.some((k) => p[k]) ? { em: serverTimestamp(), ...poder(p) } : serverTimestamp());
 export const compartilhar = (id, uid, pode) => update(ref(db), { [`membros/${auth.currentUser.uid}/${id}/${uid}`]: guardarPoder(pode), [`comigo/${uid}/${id}`]: auth.currentUser.uid });
@@ -364,6 +423,9 @@ export function observarRecebidos(f) {
 }
 
 const ERROS = {
+  'app/arquivo-grande': 'O arquivo passa de 12 MB.',
+  'app/arquivo-sumiu': 'Este arquivo não está mais completo no sistema.',
+  'app/imagem-ruim': 'Não consegui abrir esta imagem. Use JPG, PNG ou WebP.',
   'app/arroba-em-uso': 'Este @ já é de outra pessoa. Escolha outro.',
   'auth/invalid-credential': 'E-mail ou senha não conferem.',
   'auth/wrong-password': 'E-mail ou senha não conferem.',

@@ -1,5 +1,5 @@
 // Deixa o app instalável e abre mesmo sem internet.
-const CACHE = 'confere-mega-v4';
+const CACHE = 'confere-mega-v5';
 const BASE = ['/', '/manifest.webmanifest', '/logo.webp', '/icones/icone-192.png'];
 
 self.addEventListener('install', (e) => {

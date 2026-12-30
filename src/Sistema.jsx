@@ -7,6 +7,7 @@ import Novo from './telas/Novo.jsx';
 import Bolao from './telas/Bolao.jsx';
 import MeusDados from './telas/MeusDados.jsx';
 import { PedirAceite } from './partes/Aceite.jsx';
+import MenuConta from './partes/MenuConta.jsx';
 import Perfil from './partes/Perfil.jsx';
 import Icone from './partes/Icone.jsx';
 import Rodape from './partes/Rodape.jsx';
@@ -61,9 +62,7 @@ function Dentro({ pessoa }) {
               <NavLink to="/meus-dados">Meus dados</NavLink>
             </nav>
           )}
-          <button type="button" className="conta" onClick={() => setAberto(true)}>
-            <Icone nome="conta" /><span><strong>Perfil</strong>{perfil?.arroba && <small>@{perfil.arroba}</small>}</span>
-          </button>
+<MenuConta pessoa={pessoa} perfil={perfil} aoEditar={aceitou ? () => setAberto(true) : null} />
         </div>
       </header>
       <main className="largura app-corpo">

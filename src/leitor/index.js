@@ -1,5 +1,5 @@
 // Porta de entrada do leitor: recebe arquivos (PDF ou foto) e devolve jogos.
-// Tudo acontece no aparelho da pessoa. Nenhum arquivo é enviado ao servidor.
+// A leitura acontece no aparelho da pessoa.
 import { brutoDoTexto, extraDoTexto } from './texto.js';
 import { concursoDe, descobrir, interpretar, somaDosJogos, totalConfere } from './interpretar.js';
 import { loteria, reais } from '../comum/loterias.js';
@@ -203,7 +203,7 @@ export async function lerArquivos(arquivos, { aoLer, aoAndar, so = null, cancela
   for (const f of fila) {
     if (cancelado()) return;
     aoAndar({ feitas, total: fila.length, nome: f.a.name });
-    const base = { id: crypto.randomUUID(), titulo: f.n ? `Página ${f.n} de ${f.de}` : f.a.name || 'Foto', arquivo: f.a.name || 'Foto' };
+    const base = { id: crypto.randomUUID(), titulo: f.n ? `Página ${f.n} de ${f.de}` : f.a.name || 'Foto', arquivo: f.a.name || 'Foto', original: f.a };
     try {
       if (f.erro) throw new Error(f.erro);
       if (f.doc) {

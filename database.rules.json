@@ -133,6 +133,9 @@
         "arroba": {
           ".validate": "newData.isString() && newData.parent().parent().parent().child('arrobas').child(newData.val()).val() === auth.uid && (!data.exists() || data.val() === newData.val() || !newData.parent().parent().parent().child('arrobas').child(data.val()).exists())"
         },
+        "foto": {
+          ".validate": "newData.isString() && newData.val().length <= 40000 && newData.val().beginsWith('data:image/webp;base64,')"
+        },
         "$outro": {
           ".validate": false
         }
@@ -158,6 +161,9 @@
             "remover": {
               ".validate": "newData.isBoolean()"
             },
+            "baixar": {
+              ".validate": "newData.isBoolean()"
+            },
             "$outro": {
               ".validate": false
             }
@@ -171,6 +177,52 @@
         "$bolao": {
           ".write": "auth != null && (newData.exists() ? (newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)) : (auth.uid === $uid || data.val() === auth.uid))",
           ".validate": "newData.isString() && newData.parent().parent().parent().child('membros').child(newData.val()).child($bolao).child($uid).exists()"
+        }
+      }
+    },
+    "arquivos": {
+      "$uid": {
+        "$bolao": {
+          ".read": "auth != null && root.child('boloes').child($uid).child($bolao).child('expiraEm').val() > now && (auth.uid === $uid || root.child('membros').child($uid).child($bolao).child(auth.uid).child('baixar').val() === true)",
+          ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+          "$arquivo": {
+            ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || (root.child('boloes').child($uid).child($bolao).child('expiraEm').val() > now && !data.exists() && newData.exists() && (auth.uid === $uid || root.child('membros').child($uid).child($bolao).child(auth.uid).child('adicionar').val() === true)))",
+            ".validate": "newData.hasChildren(['nome', 'tipo', 'tamanho', 'partes', 'em']) && $arquivo.length <= 24",
+            "nome": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 100"
+            },
+            "tipo": {
+              ".validate": "newData.val() === 'application/pdf' || newData.val() === 'image/webp'"
+            },
+            "tamanho": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 12582912"
+            },
+            "partes": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 17"
+            },
+            "em": {
+              ".validate": "newData.val() === now"
+            },
+            "$outro": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "conteudos": {
+      "$uid": {
+        "$bolao": {
+          ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+          "$arquivo": {
+            ".read": "auth != null && root.child('boloes').child($uid).child($bolao).child('expiraEm').val() > now && (auth.uid === $uid || root.child('membros').child($uid).child($bolao).child(auth.uid).child('baixar').val() === true)",
+            ".write": "auth != null && auth.uid === $uid && !newData.exists()",
+            ".validate": "$arquivo.length <= 24",
+            "$parte": {
+              ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || (root.child('boloes').child($uid).child($bolao).child('expiraEm').val() > now && !data.exists() && newData.exists() && (auth.uid === $uid || root.child('membros').child($uid).child($bolao).child(auth.uid).child('adicionar').val() === true)))",
+              ".validate": "$parte.matches(/^p(0[0-9]|1[0-6])$/) && newData.isString() && newData.val().length <= 1000000"
+            }
+          }
         }
       }
     }

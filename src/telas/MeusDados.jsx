@@ -6,6 +6,8 @@ import { CONTATO } from '../comum/privacidade.js';
 import { useSistema } from '../Sistema.jsx';
 import Icone from '../partes/Icone.jsx';
 import Modal from '../partes/Modal.jsx';
+import Avatar from '../partes/Avatar.jsx';
+import { tamanho } from '../partes/Arquivos.jsx';
 import OQueUsamos from '../partes/OQueUsamos.jsx';
 
 const dia = (iso) => (iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : '');
@@ -43,6 +45,7 @@ export default function MeusDados() {
     });
   }
   const fechar = () => { setJanela(''); setSenha(''); setErro(''); };
+  const arquivos = d?.boloes.flatMap((b) => b.arquivos) || [];
   const jogos = d?.boloes.reduce((n, b) => n + b.jogos.length, 0) || 0;
 
   return (
@@ -55,6 +58,7 @@ export default function MeusDados() {
         <h2>O que está guardado sobre você</h2>
         {d ? (
           <dl className="ficha">
+            <div><dt>Foto</dt><dd>{d.conta.foto ? <Avatar nome={d.conta.nome} foto={d.conta.foto} tam={40} /> : 'Nenhuma'}</dd></div>
             <div><dt>Nome</dt><dd>{d.conta.nome}</dd></div>
             <div><dt>E-mail</dt><dd>{d.conta.email}</dd></div>
             <div><dt>Seu @</dt><dd>{d.conta.arroba ? `@${d.conta.arroba}` : 'Ainda não criado'}</dd></div>
@@ -63,13 +67,14 @@ export default function MeusDados() {
             <div><dt>Conta criada em</dt><dd>{dia(d.conta.criadaEm)}</dd></div>
             <div><dt>Aceite dos Termos</dt><dd>{d.aceite ? dia(d.aceite.em) : 'Não registrado'}</dd></div>
             <div><dt>Jogos salvos</dt><dd>{jogos ? `${plural(jogos, 'jogo', 'jogos')} em ${plural(d.boloes.length, 'bolão', 'bolões')}` : 'Nenhum'}</dd></div>
+            <div><dt>Recibos guardados</dt><dd>{arquivos.length ? `${plural(arquivos.length, 'arquivo', 'arquivos')}, ${tamanho(arquivos.reduce((n, a) => n + a.bytes, 0))}. Baixe cada um na página do bolão.` : 'Nenhum'}</dd></div>
             <div><dt>Bolões recebidos</dt><dd>{d.boloesRecebidos.length || 'Nenhum'}</dd></div>
             <div><dt>Cookies</dt><dd>{escolha?.estatisticas ? 'Estatísticas permitidas' : 'Só os necessários'}</dd></div>
           </dl>
         ) : !erro && <p role="status">Buscando…</p>}
         <div className="acoes">
           <button type="button" className="botao" disabled={indo} onClick={baixar}><Icone nome="baixar" />Baixar meus dados</button>
-          {abrirPerfil && <button type="button" className="botao claro" onClick={abrirPerfil}><Icone nome="editar" />Corrigir nome ou @</button>}
+          {abrirPerfil && <button type="button" className="botao claro" onClick={abrirPerfil}><Icone nome="editar" />Editar nome, @ ou foto</button>}
           <button type="button" className="botao claro" onClick={abrirCookies}>Mudar cookies</button>
         </div>
       </section>
@@ -77,11 +82,11 @@ export default function MeusDados() {
       <section className="painel-dados">
         <h2>Excluir</h2>
         <div className="excluir">
-          <div><h3>Só os jogos</h3><p>Apaga os bolões que você enviou, também para quem os recebeu. Sua conta continua.</p></div>
+          <div><h3>Só os jogos</h3><p>Apaga os bolões que você enviou e os recibos deles, também para quem os recebeu. Sua conta continua.</p></div>
           <button type="button" className="botao claro perigoso" disabled={!d?.boloes.length} onClick={() => { setRecado(''); setJanela('jogos'); }}>Excluir meus jogos</button>
         </div>
         <div className="excluir">
-          <div><h3>Conta e todos os dados pessoais</h3><p>Apaga nome, e-mail, @, senha, jogos, compartilhamentos e o registro do aceite.</p></div>
+          <div><h3>Conta e todos os dados pessoais</h3><p>Apaga nome, foto, e-mail, @, senha, jogos, recibos, compartilhamentos e o registro do aceite.</p></div>
           <button type="button" className="botao perigo" onClick={() => { setRecado(''); setJanela('conta'); }}>Excluir minha conta</button>
         </div>
         <p className="dica">O site apaga na hora. O Google pode levar até 180 dias para tirar os dados de login das cópias de segurança. Jogos que você adicionou em bolões de outras pessoas continuam com elas.</p>

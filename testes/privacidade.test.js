@@ -11,7 +11,7 @@ test('a política cita o cache que o app usa de verdade', () => {
 });
 test('todo dado tem finalidade, base legal e prazo', () => {
   for (const d of DADOS) for (const k of ['o', 'para', 'base', 'prazo']) assert.ok(d[k], `${d.o}: falta ${k}`);
-  assert.match(VERSAO, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(VERSAO, /^\d{4}-\d{2}-\d{2}(\.\d+)?$/);
 });
 test('estatísticas nunca são tratadas como necessárias', () => {
   for (const c of COOKIES.filter((x) => /_ga|Analytics/.test(x.nome + x.quem))) assert.equal(c.necessario, false);

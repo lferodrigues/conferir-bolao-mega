@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cadastrar, entrar, entrarComGoogle, esqueciSenha, explicar } from '../dados/firebase.js';
 import Icone, { Google } from '../partes/Icone.jsx';
+import Globo from '../partes/Globo.jsx';
 import Rodape from '../partes/Rodape.jsx';
 import { CaixasAceite, FALTA_ACEITE } from '../partes/Aceite.jsx';
 import { abrirCookies } from '../dados/cookies.js';
@@ -46,15 +47,14 @@ export default function Acesso({ modo }) {
 
   return (
     <div className="acesso">
-      <main className="acesso-miolo">
+      <aside className="acesso-lado">
         <Link to="/" className="acesso-marca"><img src="/logo.webp" width="260" height="142" alt="Confere-Mega, voltar ao início" /></Link>
+        <p className="acesso-frase">Seus bolões conferidos, jogo por jogo</p>
+        <Globo />
+      </aside>
+      <main className="acesso-miolo">
         <section className="folha">
-          <h1>{novo ? 'Criar conta' : 'Entrar'}</h1>
-          {novo && <CaixasAceite valor={aceite} aoMudar={(x) => { setAceite(x); setErro(''); }} />}
-          <button type="button" className="botao google" disabled={!!indo} onClick={google}>
-            <Google />{indo === 'google' ? 'Aguardando o Google…' : 'Continuar com o Google'}
-          </button>
-          <p className="ou"><span>ou use seu e-mail</span></p>
+          <h1>{novo ? 'Criar conta' : 'Entrar no sistema'}</h1>
           <form onSubmit={enviar}>
             {novo && (
               <label className="campo"><span>Nome completo</span><input {...campo('nome')} required autoComplete="name" maxLength={120} /></label>
@@ -67,10 +67,15 @@ export default function Acesso({ modo }) {
                 <button type="button" className="botao-texto" onClick={() => setVer(!ver)} aria-pressed={ver}>{ver ? 'Ocultar' : 'Mostrar'}</button>
               </span>
             </label>
+            {novo && <CaixasAceite valor={aceite} aoMudar={(x) => { setAceite(x); setErro(''); }} />}
             {erro && <p className="aviso erro" role="alert"><Icone nome="alerta" />{erro}</p>}
             {recado && <p className="aviso bom" role="status"><Icone nome="certo" />{recado}</p>}
             <button type="submit" className="botao" disabled={!!indo}>{indo === 'email' ? 'Um momento…' : novo ? 'Criar conta' : 'Entrar'}</button>
           </form>
+          <p className="ou"><span>ou</span></p>
+          <button type="button" className="botao google" disabled={!!indo} onClick={google}>
+            <Google />{indo === 'google' ? 'Aguardando o Google…' : 'Continuar com o Google'}
+          </button>
           {novo ? (
             <p className="troca">Já tem conta? <Link to="/entrar">Entrar</Link></p>
           ) : (
@@ -80,8 +85,8 @@ export default function Acesso({ modo }) {
             </>
           )}
         </section>
+        <Rodape curto />
       </main>
-      <Rodape curto />
     </div>
   );
 }

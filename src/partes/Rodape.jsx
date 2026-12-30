@@ -13,18 +13,25 @@ function MarcaDev() {
   );
 }
 
+const Links = () => (
+  <nav className="rodape-legal" aria-label="Documentos">
+    <Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos</Link><Link to="/cookies">Cookies</Link>
+    <button type="button" onClick={abrirCookies}>Preferências de cookies</button>
+    <a href={REPOSITORIO} target="_blank" rel="noopener">Código aberto no GitHub</a>
+  </nav>
+);
+
 export default function Rodape({ curto = false }) {
   return (
     <footer className={curto ? 'rodape curto' : 'rodape'}>
       <div className="largura rodape-linha">
-        <MarcaDev />
-        <div className="rodape-texto">
-          <p>Criado por: Felipe Rodrigues, <a href="https://feliperodrigues.net" target="_blank" rel="noopener">feliperodrigues.net</a></p>
-          <p>Projeto open source sob licença MIT. <a href={REPOSITORIO} target="_blank" rel="noopener">Ver o código no GitHub</a></p>
-          <p className="rodape-legal"><Link to="/privacidade">Privacidade</Link><Link to="/termos">Termos de Uso</Link><Link to="/cookies">Cookies</Link><button type="button" onClick={abrirCookies}>Preferências de cookies</button></p>
-          {!curto && <p className="miudo">Projeto independente, sem ligação com a CAIXA. O recibo impresso é o único comprovante da aposta: confirme prêmios em uma lotérica ou nos canais oficiais.</p>}
+        <div className="rodape-autor">
+          <MarcaDev />
+          <p>Criado por: Felipe Rodrigues<br /><a href="https://feliperodrigues.net" target="_blank" rel="noopener">feliperodrigues.net</a></p>
         </div>
+        <Links />
         {!curto && <BotaoInstalar classe="botao contorno" />}
+        {!curto && <p className="miudo">Projeto independente e open source, sob licença MIT, sem ligação com a CAIXA. O recibo impresso é o único comprovante da aposta: confirme prêmios em uma lotérica ou nos canais oficiais.</p>}
       </div>
     </footer>
   );

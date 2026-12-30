@@ -3,6 +3,7 @@ import { ARROBA, acharPessoa, compartilhar, descompartilhar, explicar, limparArr
 import { useSistema } from '../Sistema.jsx';
 import Modal from './Modal.jsx';
 import Icone from './Icone.jsx';
+import Avatar from './Avatar.jsx';
 import Permissoes, { emPalavras } from './Permissoes.jsx';
 
 export default function Compartilhar({ b, aoFechar }) {
@@ -45,9 +46,10 @@ export default function Compartilhar({ b, aoFechar }) {
       </form>
       {achada && (
         <div className="achada">
-          <p><strong>{achada.nome}</strong><small>@{achada.arroba}</small></p>
+          <div className="quem"><Avatar nome={achada.nome} foto={achada.foto} tam={38} /><p><strong>{achada.nome}</strong><small>@{achada.arroba}</small></p></div>
           <h3>O que essa pessoa pode fazer</h3>
           <Permissoes valor={pode} aoMudar={setPode} quem={achada.nome} disabled={!!indo} />
+          {pode.baixar && <p className="dica">O recibo pode mostrar nome, CPF e conta de alguém. Libere só para quem precisa.</p>}
           <button type="button" className="botao" disabled={!!indo} onClick={() => tentar('dar', async () => { await compartilhar(b.id, achada.uid, pode); setAchada(null); setArroba(''); })}>{indo === 'dar' ? 'Compartilhando…' : 'Compartilhar'}</button>
         </div>
       )}
@@ -58,7 +60,7 @@ export default function Compartilhar({ b, aoFechar }) {
           <ul>
             {membros.map((m) => (
               <li key={m.uid} className="pessoa">
-                <span><strong>{m.nome}</strong><small>{m.arroba && `@${m.arroba}, `}pode {emPalavras(m.pode)}</small></span>
+                <span className="quem"><Avatar nome={m.nome} foto={m.foto} tam={34} /><span><strong>{m.nome}</strong><small>{m.arroba && `@${m.arroba}, `}pode {emPalavras(m.pode)}</small></span></span>
                 <span className="pessoa-botoes">
                   <button type="button" className="botao-texto" aria-expanded={mudando === m.uid} aria-label={`Mudar permissões de ${m.nome}`} onClick={() => setMudando(mudando === m.uid ? '' : m.uid)}>{mudando === m.uid ? 'Pronto' : 'Mudar'}</button>
                   <button type="button" className="botao-texto perigo" disabled={!!indo} aria-label={`Retirar acesso de ${m.nome}`} onClick={() => tentar('tirar', () => descompartilhar(b.id, m.uid))}>Retirar</button>

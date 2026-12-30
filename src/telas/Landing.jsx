@@ -135,7 +135,7 @@ export default function Landing() {
           <h2>Bom saber antes de usar</h2>
           <dl>
             <div><dt>Seus jogos ficam 90 dias</dt><dd>É o mesmo prazo impresso no recibo para retirar o prêmio. Depois disso eles são apagados.</dd></div>
-            <div><dt>O PDF e a foto não são guardados</dt><dd>A leitura acontece no seu aparelho. Só dezenas, nomes e concurso vão para a sua conta, e só vê um bolão quem você escolher.</dd></div>
+            <div><dt>Baixe os recibos quando precisar</dt><dd>O PDF e as fotos ficam guardados com o bolão pelos mesmos 90 dias. Se preferir, desmarque e salve só os jogos.</dd></div>
             <div><dt>Seus dados são seus</dt><dd>Veja, baixe ou exclua tudo quando quiser. A <Link to="/privacidade">Política de Privacidade</Link> mostra o que usamos e por quê.</dd></div>
             <div><dt>Só para maiores de 18 anos</dt><dd>O site não vende apostas. Ele só confere as que você já fez.</dd></div>
             <div><dt>Funciona como aplicativo</dt><dd>Instale no celular ou no computador sem passar por loja. No iPhone, pelo menu Compartilhar.</dd></div>

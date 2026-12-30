@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, removerJogo, sairDoBolao } from '../dados/firebase.js';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { agora, apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, removerJogo, sairDoBolao } from '../dados/firebase.js';
 import { buscarResultado } from '../dados/resultado.js';
 import { conferirTudo, dd, resumo, trevos } from '../comum/conferencia.js';
 import { loteria, reais } from '../comum/loterias.js';
@@ -10,6 +10,7 @@ import Dezenas from '../partes/Dezenas.jsx';
 import EditarJogo from '../partes/Volante.jsx';
 import Modal from '../partes/Modal.jsx';
 import DigitarResultado from '../partes/DigitarResultado.jsx';
+import Arquivos from '../partes/Arquivos.jsx';
 import Compartilhar from '../partes/Compartilhar.jsx';
 import { emPalavras } from '../partes/Permissoes.jsx';
 
@@ -33,7 +34,7 @@ function Aberto({ b }) {
   const [concurso, setConcurso] = useState(b.concurso ? String(b.concurso) : '');
   const [estado, setEstado] = useState(''); // buscando | ''
   const [erro, setErro] = useState('');
-  const [recado, setRecado] = useState('');
+  const [recado, setRecado] = useState(useLocation().state?.aviso || '');
   const [agoraMesmo, setAgoraMesmo] = useState(false);
   const [filtro, setFiltro] = useState('todos');
   const [editar, setEditar] = useState(null);
@@ -41,7 +42,7 @@ function Aberto({ b }) {
   const [dividir, setDividir] = useState(false);
   const [meuResultado, setMeuResultado] = useState(null); // conferência de quem recebeu o bolão: não é salva
   const recebido = Boolean(b.dono);
-  const pode = recebido ? b.pode : { adicionar: true, editar: true, remover: true };
+  const pode = recebido ? b.pode : { adicionar: true, editar: true, remover: true, baixar: true };
   const [tirar, setTirar] = useState(null); // jogo a remover
   const l = loteria(b.loteria);
 
@@ -205,6 +206,8 @@ function Aberto({ b }) {
         ))}
       </ul>
 
+      {(!recebido || pode.baixar) && <Arquivos b={b} dias={Math.max(1, Math.ceil((b.expiraEm - agora()) / 864e5))} />}
+
       {editar && (
         <EditarJogo jogo={editar} lot={b.loteria} aoFechar={() => setEditar(null)} aoSalvar={(d) => fazer(async () => { await mudarJogo(b, { ...d, id: editar.id }); setEditar(null); })} />
       )}
@@ -231,7 +234,7 @@ function Aberto({ b }) {
       )}
       {apagar && !recebido && (
         <Modal titulo="Apagar este bolão?" aoFechar={() => setApagar(false)}>
-          <p>Os {b.jogos.length} jogos de “{b.nome}” saem do sistema agora, também para quem recebeu este bolão. Não dá para desfazer.</p>
+          <p>Os {b.jogos.length} jogos e os recibos de “{b.nome}” saem do sistema agora, também para quem recebeu este bolão. Não dá para desfazer.</p>
           <div className="acoes">
             <button type="button" className="botao claro" onClick={() => setApagar(false)}>Manter</button>
             <button type="button" className="botao perigo" onClick={() => fazer(async () => { await apagarBolao(b.id); ir('/painel', { replace: true }); })}>Apagar bolão</button>

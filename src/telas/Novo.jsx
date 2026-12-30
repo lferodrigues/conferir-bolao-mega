@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { criarBolao, explicar, somarJogos } from '../dados/firebase.js';
+import { LIMITE_ARQUIVO, criarBolao, explicar, guardarArquivo, somarJogos } from '../dados/firebase.js';
 import { iaLigada, lerComIa } from '../dados/ia.js';
 import { lerArquivos, montarPagina } from '../leitor/index.js';
 import { faltaExtra, jogoValido, paraTexto } from '../comum/conferencia.js';
@@ -45,6 +45,8 @@ export default function Novo() {
   const [qual, setQual] = useState(''); // loteria escolhida antes de enviar; vazio = descobrir
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
+  const [guardar, setGuardar] = useState(true);
+  const [subindo, setSubindo] = useState(''); // 'Guardando arquivo 1 de 2…'
   const [ia, setIa] = useState(false);
   const [sobre, setSobre] = useState(false);
   const entrada = useRef(null);
@@ -141,6 +143,22 @@ export default function Novo() {
 
   const ruins = todos.filter((j) => !jogoValido(j, j.lot)).length;
 
+  const originais = (lot) => [...new Set(paginas.filter((p) => p.original && p.jogos.length && (!lot || p.loteria === lot)).map((p) => p.original))];
+  const temArquivo = originais().length > 0;
+  const grandes = originais().filter((a) => a.type === 'application/pdf' && a.size > LIMITE_ARQUIVO).map((a) => a.name);
+
+  /** Os jogos já estão salvos: se um arquivo falhar, avisa e segue. */
+  async function guardarRecibos(destinos) {
+    if (!guardar) return '';
+    const fila = destinos.flatMap(([b, lot]) => originais(lot).map((a) => [b, a]));
+    const falhas = new Set();
+    for (const [i, [b, a]] of fila.entries()) {
+      setSubindo(fila.length === 1 ? 'Guardando o arquivo…' : `Guardando arquivo ${i + 1} de ${fila.length}…`);
+      try { await guardarArquivo(b, a); } catch (x) { falhas.add(`${a.name || 'Foto'}: ${explicar(x)}`); }
+    }
+    return falhas.size ? `Os jogos foram salvos, mas não consegui guardar para baixar depois: ${[...falhas].join(' ')}` : '';
+  }
+
   async function salvar(e) {
     e.preventDefault();
     setErro('');
@@ -149,13 +167,20 @@ export default function Novo() {
     if (pedido && !alvo) { setErro('Você não tem mais permissão para adicionar jogos neste bolão. Fale com quem compartilhou.'); return; }
     setSalvando(true);
     try {
-      if (alvo) { await somarJogos(alvo, todos); ir(`/bolao/${alvo.id}`, { replace: true }); return; }
-      const ids = [];
+      if (alvo) {
+        await somarJogos(alvo, todos);
+        const aviso = await guardarRecibos([[alvo, null]]);
+        ir(`/bolao/${alvo.id}`, { replace: true, state: { aviso } });
+        return;
+      }
+      const ids = [], destinos = [];
       for (const g of grupos) {
         const n = (nome || 'Meus jogos') + (grupos.length > 1 ? `, ${g.l.nome}` : '');
         ids.push(await criarBolao({ loteria: g.l.id, nome: n, concurso: Number(g.concurso) || null, jogos: g.jogos }));
+        destinos.push([{ id: ids.at(-1) }, g.l.id]);
       }
-      ir(ids.length === 1 ? `/bolao/${ids[0]}` : '/painel', { replace: true });
+      const aviso = await guardarRecibos(destinos);
+      ir(ids.length === 1 ? `/bolao/${ids[0]}` : '/painel', { replace: true, state: { aviso } });
     } catch (x) { setErro(explicar(x)); setSalvando(false); }
   }
 
@@ -247,9 +272,16 @@ export default function Novo() {
             ))}
             {grupos.length > 1 && !alvo && <p className="dica">Cada loteria vira um bolão separado.</p>}
             {grupos.some((g) => g.misturado) && <p className="aviso atencao"><Icone nome="alerta" />Há recibos de outro concurso no meio. Separe um bolão para cada concurso.</p>}
+            {temArquivo && (
+              <label className="marcar guardar">
+                <input type="checkbox" checked={guardar} disabled={salvando} onChange={(e) => setGuardar(e.target.checked)} />
+                <span>Guardar os recibos para baixar depois<small>Ficam 90 dias, junto com os jogos. Só você baixa, a não ser que libere para alguém. O recibo pode mostrar CPF e conta.</small></span>
+              </label>
+            )}
+            {guardar && grandes.length > 0 && <p className="aviso atencao"><Icone nome="alerta" />{grandes.join(', ')} passa de 12 MB e não será guardado. Os jogos serão salvos.</p>}
             {erro && <p className="aviso erro" role="alert"><Icone nome="alerta" />{erro}</p>}
-            <button type="submit" className="botao lima" disabled={!todos.length || !!andar || salvando}>{salvando ? 'Salvando…' : alvo ? 'Adicionar ao bolão' : 'Salvar jogos'}</button>
-            <p className="miudo">Só os números, os nomes e o concurso são salvos. O PDF e as fotos não saem do seu aparelho{ia ? ', a não ser que você toque em "Reler com IA"' : ''}.</p>
+            <button type="submit" className="botao lima" disabled={!todos.length || !!andar || salvando}>{salvando ? subindo || 'Salvando…' : alvo ? 'Adicionar ao bolão' : 'Salvar jogos'}</button>
+            <p className="miudo">A leitura acontece no seu aparelho{ia ? '. A imagem só vai para a IA se você tocar em "Reler com IA"' : ''}.</p>
           </aside>
         </form>
       )}

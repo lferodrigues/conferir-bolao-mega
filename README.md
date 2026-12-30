@@ -16,8 +16,9 @@ Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](http
 - Mostra o recorte do recibo ao lado das dezenas lidas, para você comparar e corrigir.
 - Confere a quantidade de jogos com o valor pago impresso no recibo e avisa se faltar algum.
 - Busca o resultado oficial pelo número do concurso ou aceita as dezenas digitadas. Se o concurso ainda não foi sorteado, ele avisa e nunca usa o sorteio anterior.
-- Guarda os jogos por 90 dias, separados por usuário.
-- Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem compartilha decide se a outra pessoa pode **apenas visualizar** ou também **adicionar**, **editar** e **remover** jogos.
+- Guarda os jogos por 90 dias, separados por usuário. O PDF e as fotos enviados ficam junto, para baixar nesse prazo (dá para desmarcar ao salvar).
+- Foto de perfil, convertida para WebP no aparelho e salva no banco.
+- Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem compartilha decide se a outra pessoa pode **apenas visualizar** ou também **adicionar**, **editar** e **remover** jogos e **baixar** os recibos.
 - Aba **Meus jogos** com tudo em um lugar: feitos por você, compartilhados com você (e por quem) e os que você compartilhou.
 - Privacidade conforme a LGPD: aceite no cadastro, aviso de cookies a cada login e tela **Meus dados** para ver, baixar e excluir tudo.
 - **Vandinho**, a inteligência artificial da página inicial, tira dúvidas sobre regras, preços e probabilidade das loterias da CAIXA. Ele não fala de outro assunto.
@@ -46,7 +47,7 @@ No [console do Firebase](https://console.firebase.google.com/project/confere-meg
 2. **Authentication > Configurações > Domínios autorizados**: adicione o endereço do site no Vercel (por exemplo, `conferir-bolao-mega.vercel.app`) e o seu domínio próprio, se tiver.
 3. **Realtime Database > Regras**: apague o que estiver lá, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
 
-**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento, as permissões, o registro do aceite e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
+**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento, as permissões, o registro do aceite, a foto de perfil, os recibos para baixar e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
 
 Sem o passo 3, o banco fica fechado para todos ou aberto para qualquer pessoa, dependendo de como foi criado.
 
@@ -90,7 +91,7 @@ npm run build
 3. Se não achar um recibo, usa o Tesseract, que lê o comprovante do app e listas impressas.
 4. Só se a pessoa tocar em "Reler com IA", a imagem daquela página é enviada ao Groq.
 
-Os passos 1 a 3 acontecem no aparelho da pessoa. O PDF e as fotos não são enviados nem guardados.
+Os passos 1 a 3 acontecem no aparelho da pessoa.
 
 O leitor procura o **recibo impresso**. O volante preenchido à caneta não é lido, porque não comprova a aposta.
 
@@ -114,6 +115,19 @@ Preços e dias de sorteio foram conferidos em dezembro de 2026. Se a CAIXA mudar
 Um usuário só encontra outro digitando o @ exato: não dá para listar as pessoas cadastradas.
 
 As permissões são garantidas pelas regras do banco, não só pela tela. Quem edita também lança o resultado. Só o dono muda o nome, apaga o bolão ou dá acesso a alguém, e um convidado não consegue remover o último jogo.
+
+## Arquivos dos recibos e foto de perfil
+
+| Caminho no banco | O que guarda |
+| --- | --- |
+| `arquivos/{dono}/{bolao}/{arquivo}` | nome, tipo e tamanho |
+| `conteudos/{dono}/{bolao}/{arquivo}` | o arquivo, em pedaços de texto (base64) |
+| `publico/{pessoa}/foto` | avatar em WebP, 192 x 192 |
+
+- O PDF é guardado como veio; a foto do recibo vira WebP para ocupar menos espaço. O limite é de 12 MB por arquivo.
+- Só o dono baixa, ou quem ele liberar em **Baixar recibos**. Depois de 90 dias, as regras do banco bloqueiam o download.
+- Tudo fica no Realtime Database porque o Cloud Storage não está no plano grátis do Firebase. Esse plano dá 1 GB guardado e 10 GB baixados por mês, somando todos os usuários. O base64 ocupa um terço a mais que o arquivo.
+- Recibos podem ter CPF e conta bancária. Configure a limpeza diária (`FIREBASE_SERVICE_ACCOUNT` e `CRON_SECRET`), senão os vencidos só são apagados quando o dono abrir o sistema.
 
 ## Privacidade e LGPD
 
@@ -139,7 +153,7 @@ public/               logo, ícones, manifesto, service worker e telas da landin
 src/comum/            conferência, probabilidades, Vandinho e resultados
 src/dados/            Firebase, resultado e IA
 src/leitor/           leitura de PDF e foto
-src/partes/           câmera, perfil, compartilhamento, permissões, cookies, Vandinho e outras peças
+src/partes/           câmera, perfil, recibos, compartilhamento, permissões, cookies, Vandinho e outras peças
 src/telas/            landing page, documentos, login, cadastro, meus jogos, envio, conferência e meus dados
 testes/               testes automáticos, com recibos inventados
 ```

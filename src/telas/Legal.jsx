@@ -16,8 +16,8 @@ function Privacidade() {
       <section className="resumo">
         <h2>Em poucas palavras</h2>
         <ul>
-          <li>O PDF e as fotos dos recibos são lidos no seu aparelho e não são guardados.</li>
-          <li>Guardamos nome, e-mail, @ e os jogos que você salvar. Os jogos somem depois de 90 dias.</li>
+          <li>O PDF e as fotos dos recibos são lidos no seu aparelho.</li>
+          <li>Guardamos nome, e-mail, @ e os jogos que você salvar. Se você deixar marcado, guardamos também uma cópia dos recibos para você baixar. Jogos e recibos ficam 90 dias.</li>
           <li>Só vê um bolão quem você escolher.</li>
           <li>Não vendemos dados e não mostramos anúncios.</li>
           <li>Você pode baixar ou excluir tudo sozinho, em <Link to="/meus-dados">Meus dados</Link>.</li>
@@ -32,12 +32,12 @@ function Privacidade() {
       <p>Se você entra com o Google, recebemos dele o seu nome, o e-mail e o endereço da sua foto de perfil. O site não mostra essa foto.</p>
 
       <h2>Dados de outras pessoas</h2>
-      <p>Você pode escrever de quem é cada jogo. Prefira o primeiro nome ou um apelido, e avise a pessoa. O recibo de um bolão pode mostrar CPF e conta bancária: o leitor não procura nem salva esses dados. Se você tocar em “Reler com IA”, a imagem inteira da página vai para a Groq. Cubra esses dados antes de fotografar.</p>
+      <p>Você pode escrever de quem é cada jogo. Prefira o primeiro nome ou um apelido, e avise a pessoa. O recibo de um bolão pode mostrar nome, CPF e conta bancária de alguém. O leitor não procura esses dados, mas eles aparecem na cópia do recibo, se você a guardar, e na imagem que vai para a Groq, se você tocar em “Reler com IA”. Cubra esses dados antes de fotografar ou não guarde a cópia.</p>
 
       <h2>Com quem os dados são compartilhados</h2>
       <ul className="terceiros">
         {TERCEIROS.map((t) => <li key={t.nome}><strong>{t.nome}</strong>: {t.faz}. Onde: {t.onde}. <Fora href={t.link}>Saiba mais</Fora></li>)}
-        <li><strong>Outros usuários</strong>: quem digita o seu @ exato vê o seu nome. Quem recebe um bolão vê os jogos, os nomes escritos neles e o resultado, e faz só o que você permitir.</li>
+        <li><strong>Outros usuários</strong>: quem digita o seu @ exato vê o seu nome e a sua foto. Quem recebe um bolão vê os jogos, os nomes escritos neles e o resultado, e faz só o que você permitir. Os recibos só podem ser baixados por quem você liberar.</li>
       </ul>
       <p>Também podemos entregar dados se a lei ou uma ordem judicial exigir.</p>
 
@@ -59,7 +59,7 @@ function Privacidade() {
       <p>Ver, baixar, corrigir e excluir ficam em <Link to="/meus-dados">Meus dados</Link>, dentro da sua conta. Para o resto, ou se você não consegue entrar, escreva para <Email />. Respondemos em até 15 dias e podemos pedir uma confirmação de que a conta é sua. Se a resposta não resolver, você pode reclamar à <Fora href="https://www.gov.br/anpd">Agência Nacional de Proteção de Dados (ANPD)</Fora>.</p>
 
       <h2>O que acontece quando você exclui a conta</h2>
-      <p>Nome, e-mail, @, jogos, compartilhamentos e registro do aceite são apagados na hora do nosso banco. O Google pode levar até 180 dias para tirar os dados de login das cópias de segurança. Jogos que você adicionou em bolões de outras pessoas continuam com elas.</p>
+      <p>Nome, foto, e-mail, @, jogos, recibos, compartilhamentos e registro do aceite são apagados na hora do nosso banco. O Google pode levar até 180 dias para tirar os dados de login das cópias de segurança. Jogos que você adicionou em bolões de outras pessoas continuam com elas.</p>
 
       <h2>Segurança</h2>
       <p>O site usa conexão cifrada, e regras no banco impedem que uma conta leia os jogos de outra sem permissão. Nenhum sistema é livre de risco. Se houver um incidente que possa causar dano relevante a você, avisaremos você e a ANPD.</p>
@@ -96,13 +96,13 @@ function Termos() {
       <h2>4. Como usar bem</h2>
       <p>Envie só recibos seus ou de bolões de que você participa. Não coloque CPF, conta bancária ou outros dados de alguém no nome de um jogo. Não tente entrar em contas de outras pessoas, sobrecarregar o site ou usar robôs. Contas que descumprirem isso podem ser bloqueadas ou excluídas.</p>
       <h2>5. Bolões compartilhados</h2>
-      <p>Quem cria o bolão escolhe quem recebe e o que cada pessoa pode fazer: apenas visualizar, adicionar, editar ou remover jogos. Quem recebe permissão age em nome do bolão, e as mudanças valem para todos. O dono pode mudar a permissão ou retirar o acesso quando quiser. O site não organiza a venda de cotas nem a divisão do prêmio: isso é combinado entre vocês.</p>
+      <p>Quem cria o bolão escolhe quem recebe e o que cada pessoa pode fazer: apenas visualizar, adicionar, editar ou remover jogos e baixar os recibos. Quem recebe permissão age em nome do bolão, e as mudanças valem para todos. O dono pode mudar a permissão ou retirar o acesso quando quiser. O site não organiza a venda de cotas nem a divisão do prêmio: isso é combinado entre vocês.</p>
       <h2>6. A conferência pode errar</h2>
       <p>A leitura de fotos e PDFs pode falhar, e a fonte do resultado pode atrasar ou sair do ar. Compare os números lidos com o recibo antes de salvar. Nunca jogue fora um recibo só porque o site mostrou “sem prêmio”. Atenção ao prazo da CAIXA para receber o prêmio, impresso no recibo.</p>
       <h2>7. Vandinho e a leitura com IA</h2>
       <p>O Vandinho é uma inteligência artificial e pode errar. Ele explica regras e probabilidades; não prevê resultados nem recomenda apostas.</p>
       <h2>8. Por quanto tempo os jogos ficam</h2>
-      <p>Cada bolão fica salvo por 90 dias e depois é apagado. Você pode excluir antes.</p>
+      <p>Cada bolão, com os seus recibos, fica disponível por 90 dias e depois é apagado. Você pode excluir antes. Guarde sempre o recibo original: a cópia digital não serve para receber prêmio.</p>
       <h2>9. Responsabilidade</h2>
       <p>O serviço é gratuito e oferecido como está. Dentro do que a lei permite, não respondemos por prêmio não retirado, aposta feita com base no site ou falha de serviços de terceiros. Nada aqui tira os direitos que a lei garante a você.</p>
       <h2>10. Código aberto</h2>

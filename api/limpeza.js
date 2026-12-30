@@ -46,6 +46,8 @@ export default async function handler(req, res) {
         }
         caminhos[`membros/${uid}/${id}`] = null;
         caminhos[`boloes/${uid}/${id}`] = null;
+        caminhos[`arquivos/${uid}/${id}`] = null;
+        caminhos[`conteudos/${uid}/${id}`] = null;
       }
       await banco('.json', { method: 'PATCH', body: JSON.stringify(caminhos) });
       apagados += ids.length;

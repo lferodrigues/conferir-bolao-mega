@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { agora } from '../dados/firebase.js';
 import { conferirTudo, DIAS, resumo } from '../comum/conferencia.js';
 import { loteria } from '../comum/loterias.js';
@@ -55,6 +55,7 @@ function Item({ b }) {
 export default function Painel() {
   const { boloes, pessoa } = useSistema();
   const [filtro, setFiltro] = useState('todos');
+  const aviso = useLocation().state?.aviso;
   if (!boloes) return <div className="carregando" role="status">Buscando seus jogos…</div>;
   const f = FILTROS.find((x) => x.id === filtro);
   const lista = boloes.filter(f.serve);
@@ -69,6 +70,7 @@ export default function Painel() {
           </div>
         )}
       </div>
+      {aviso && <p className="aviso atencao" role="status"><Icone nome="alerta" />{aviso}</p>}
       {boloes.length ? (
         <>
           <div className="filtros" role="group" aria-label="Mostrar">
