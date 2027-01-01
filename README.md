@@ -17,6 +17,7 @@ Projeto open source, criado por **Felipe Rodrigues**: [feliperodrigues.net](http
 - Confere a quantidade de jogos com o valor pago impresso no recibo e avisa se faltar algum.
 - Busca o resultado oficial pelo número do concurso ou aceita as dezenas digitadas. Se o concurso ainda não foi sorteado, ele avisa e nunca usa o sorteio anterior.
 - Guarda os jogos por 90 dias, separados por usuário. O PDF e as fotos enviados ficam junto, para baixar nesse prazo (dá para desmarcar ao salvar).
+- **Relatório em PDF** com os números sorteados, todos os jogos e os acertos de cada um. Pode levar um botão que abre o bolão pela internet, como visitante, sem login.
 - Foto de perfil, convertida para WebP no aparelho e salva no banco.
 - Cada pessoa ganha um @ no cadastro (editável em **Perfil**) e pode compartilhar bolões pelo @. Quem compartilha decide se a outra pessoa pode **apenas visualizar** ou também **adicionar**, **editar** e **remover** jogos e **baixar** os recibos.
 - Aba **Meus jogos** com tudo em um lugar: feitos por você, compartilhados com você (e por quem) e os que você compartilhou.
@@ -47,7 +48,7 @@ No [console do Firebase](https://console.firebase.google.com/project/confere-meg
 2. **Authentication > Configurações > Domínios autorizados**: adicione o endereço do site no Vercel (por exemplo, `conferir-bolao-mega.vercel.app`) e o seu domínio próprio, se tiver.
 3. **Realtime Database > Regras**: apague o que estiver lá, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
 
-**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento, as permissões, o registro do aceite, a foto de perfil, os recibos para baixar e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
+**Atualizou o projeto? Refaça o passo 3.** O @, o compartilhamento, as permissões, o registro do aceite, a foto de perfil, os recibos para baixar, o link de visitante e as loterias além da Mega-Sena só funcionam com a versão mais nova das regras.
 
 Sem o passo 3, o banco fica fechado para todos ou aberto para qualquer pessoa, dependendo de como foi criado.
 
@@ -130,6 +131,12 @@ As permissões são garantidas pelas regras do banco, não só pela tela. Quem e
 - Só o dono baixa, ou quem ele liberar em **Baixar recibos**. Depois de 90 dias, as regras do banco bloqueiam o download.
 - Tudo fica no Realtime Database porque o Cloud Storage não está no plano grátis do Firebase. Esse plano dá 1 GB guardado e 10 GB baixados por mês, somando todos os usuários. O base64 ocupa um terço a mais que o arquivo.
 - Recibos podem ter CPF e conta bancária. Configure a limpeza diária (`FIREBASE_SERVICE_ACCOUNT` e `CRON_SECRET`), senão os vencidos só são apagados quando o dono abrir o sistema.
+
+## Relatório em PDF e link de visitante
+
+O PDF é montado no aparelho (`src/relatorio.js`, com a biblioteca `pdf-lib`) e funciona para todas as loterias.
+
+O botão do PDF abre `/v/{token}`. O token tem 22 caracteres sorteados e fica em `visitas/{token}`, que aponta para o bolão. Só o dono liga ou desliga o link, e ninguém consegue listar os tokens. O visitante só lê: jogos, nomes e resultado. Recibos, perfis e permissões continuam fechados. O link para no fim dos 90 dias.
 
 ## Privacidade e LGPD
 

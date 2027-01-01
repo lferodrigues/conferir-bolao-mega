@@ -434,6 +434,11 @@ body:has(.cookies) { padding-bottom: 290px; }
 .quem { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .modal.estreito { width: min(430px, 100% - 24px); }
 
+/* Visitante */
+.visita-selo { margin-left: auto; color: #dfe9ff; font-size: .92rem; }
+.convite { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px 28px; padding: 18px 20px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; } .convite p { color: var(--suave); }
+.link-visita { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--linha); } .nota .botao-texto { min-height: 32px; padding: 0; }
+
 /* Recibos guardados */
 .arquivos { display: grid; gap: 10px; }
 .arquivos ul { background: #fff; border: 1px solid var(--linha); border-radius: 10px; }
@@ -478,6 +483,7 @@ html:has(.app, .acesso, .legal) { font-size: 15px; --alto: 38px; }
   .acesso-miolo { padding-top: 20px; } .acesso .folha { margin-block: 0 auto; }
 }
 @media (max-width: 640px) {
+  .visita-selo { order: 3; width: 100%; margin: 0; padding-bottom: 4px; font-size: .88rem; } .visita .app-topo .botao { margin-left: auto; }
   .vandinho-janela { inset: auto 0 0; width: auto; height: min(88dvh, 640px); border-radius: 14px 14px 0 0; border-width: 0; padding-bottom: env(safe-area-inset-bottom); font-size: 16px; }
   .vandinho-botao { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); height: 48px; padding-right: 14px; font-size: .9rem; } .rodape.curto { padding-bottom: 76px; } .rodape.curto .rodape-linha, .acesso .rodape.curto .rodape-linha { padding-right: 0; }
   :root, html:has(.app, .acesso, .legal) { font-size: 16px; --alto: 44px; }

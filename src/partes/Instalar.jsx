@@ -40,7 +40,7 @@ export default function Instalar() {
     // Só oferece sozinho quando dá para instalar de verdade neste navegador.
     if (!direto && !ios()) return;
     // Um aviso de cada vez: espera a pessoa responder o de cookies.
-    const t = setInterval(() => { if (!document.querySelector('dialog[open], .cookies')) { clearInterval(t); abrirInstalacao(); } }, 3500);
+    const t = setInterval(() => { if (!document.querySelector('dialog[open], .cookies, .visita')) { clearInterval(t); abrirInstalacao(); } }, 3500);
     return () => clearInterval(t);
   }, [direto, jaTem]);
 

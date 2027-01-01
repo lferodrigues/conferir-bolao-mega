@@ -11,7 +11,7 @@ test('dúvidas sobre o site caem no assunto certo', () => {
     'como funciona o site?': 'o-que-e', 'quanto custa usar o site': 'preco', 'O site é da CAIXA?': 'apostar', 'como faço cadastro': 'conta',
     'não consigo entrar': 'login', 'como subir o pdf': 'enviar', 'aceita foto?': 'enviar', 'ele não leu meu recibo': 'leitura', 'como corrijo um número': 'leitura',
     'confere lotofacil?': 'loterias-aceitas', 'como sei se ganhei': 'conferir', 'Como confiro o resultado?': 'conferir', 'meus jogos sumiram': 'meus-jogos',
-    'como mando o bolão para um amigo': 'compartilhar', 'como coloco foto de perfil': 'perfil', 'como baixar o pdf que enviei': 'recibos',
+    'como mando o bolão para um amigo': 'compartilhar', 'como coloco foto de perfil': 'perfil', 'como baixar o pdf que enviei': 'recibos', 'Como baixo o relatório em PDF?': 'relatorio', 'quero imprimir os jogos com os acertos': 'relatorio', 'como abrir o bolão sem login': 'visitante', 'o link não funciona mais': 'visitante', 'como baixo os recibos?': 'recibos',
     'como apago um bolão': 'apagar', 'como excluo minha conta': 'dados', 'como instalo no iphone': 'instalar', 'deu erro aqui': 'contato',
   };
   for (const [q, e] of Object.entries(casos)) assert.equal(id(q), e, q);
@@ -41,7 +41,7 @@ test('os botões citados na ajuda existem nas telas', () => {
   const pastas = ['src/telas', 'src/partes'];
   const codigo = pastas.flatMap((p) => readdirSync(new URL(`../${p}/`, import.meta.url)).map((f) => readFileSync(new URL(`../${p}/${f}`, import.meta.url), 'utf8'))).join('\n') + readFileSync(new URL('../src/Sistema.jsx', import.meta.url), 'utf8');
   const ajuda = AJUDA_SITE.map((a) => a.texto).join(' ');
-  for (const b of ['Enviar jogos', 'Escolher PDF ou fotos', 'Tirar foto agora', 'Digitar um jogo', 'Salvar jogos', 'Adicionar jogo desta página', 'Reler com IA', 'Buscar resultado oficial', 'Conferir', 'Trocar resultado', 'Meus jogos', 'Feitos por mim', 'Compartilhados comigo', 'Compartilhei', 'Enviar resumo', 'Editar perfil', 'Recibos enviados', 'Baixar recibos', 'Guardar os recibos', 'Sair do bolão', 'Meus dados', 'Instalar app', 'Esqueci a senha', 'Continuar com o Google', 'Conferir meus jogos', 'Criar conta']) {
+  for (const b of ['Enviar jogos', 'Escolher PDF ou fotos', 'Tirar foto agora', 'Digitar um jogo', 'Salvar jogos', 'Adicionar jogo desta página', 'Reler com IA', 'Buscar resultado oficial', 'Conferir', 'Trocar resultado', 'Meus jogos', 'Feitos por mim', 'Compartilhados comigo', 'Compartilhei', 'Enviar resumo', 'Baixar relatório em PDF', 'Copiar ou desligar', 'Editar perfil', 'Recibos enviados', 'Baixar recibos', 'Guardar os recibos', 'Sair do bolão', 'Meus dados', 'Instalar app', 'Esqueci a senha', 'Continuar com o Google', 'Conferir meus jogos', 'Criar conta']) {
     assert.ok(ajuda.includes(b), `a ajuda não fala de "${b}"`);
     assert.ok(codigo.includes(b), `"${b}" não existe mais: atualize src/comum/ajuda.js`);
   }

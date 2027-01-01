@@ -18,7 +18,7 @@ function Privacidade() {
         <ul>
           <li>O PDF e as fotos dos recibos são lidos no seu aparelho.</li>
           <li>Guardamos nome, e-mail, @ e os jogos que você salvar. Se você deixar marcado, guardamos também uma cópia dos recibos para você baixar. Jogos e recibos ficam 90 dias.</li>
-          <li>Só vê um bolão quem você escolher.</li>
+          <li>Só vê um bolão quem você escolher, ou quem tiver o link de visitante, se você ligar.</li>
           <li>Não vendemos dados e não mostramos anúncios.</li>
           <li>Você pode baixar ou excluir tudo sozinho, em <Link to="/meus-dados">Meus dados</Link>.</li>
         </ul>
@@ -38,6 +38,7 @@ function Privacidade() {
       <ul className="terceiros">
         {TERCEIROS.map((t) => <li key={t.nome}><strong>{t.nome}</strong>: {t.faz}. Onde: {t.onde}. <Fora href={t.link}>Saiba mais</Fora></li>)}
         <li><strong>Outros usuários</strong>: quem digita o seu @ exato vê o seu nome e a sua foto. Quem recebe um bolão vê os jogos, os nomes escritos neles e o resultado, e faz só o que você permitir. Os recibos só podem ser baixados por quem você liberar.</li>
+        <li><strong>Visitantes</strong>: se você ligar o link de visitante, qualquer pessoa com o PDF ou o link vê o bolão sem login, inclusive os nomes escritos nos jogos. Avise quem participa antes de ligar. Você pode desligar quando quiser.</li>
       </ul>
       <p>Também podemos entregar dados se a lei ou uma ordem judicial exigir.</p>
 
@@ -96,7 +97,7 @@ function Termos() {
       <h2>4. Como usar bem</h2>
       <p>Envie só recibos seus ou de bolões de que você participa. Não coloque CPF, conta bancária ou outros dados de alguém no nome de um jogo. Não tente entrar em contas de outras pessoas, sobrecarregar o site ou usar robôs. Contas que descumprirem isso podem ser bloqueadas ou excluídas.</p>
       <h2>5. Bolões compartilhados</h2>
-      <p>Quem cria o bolão escolhe quem recebe e o que cada pessoa pode fazer: apenas visualizar, adicionar, editar ou remover jogos e baixar os recibos. Quem recebe permissão age em nome do bolão, e as mudanças valem para todos. O dono pode mudar a permissão ou retirar o acesso quando quiser. O site não organiza a venda de cotas nem a divisão do prêmio: isso é combinado entre vocês.</p>
+      <p>Quem cria o bolão escolhe quem recebe e o que cada pessoa pode fazer: apenas visualizar, adicionar, editar ou remover jogos e baixar os recibos. Quem recebe permissão age em nome do bolão, e as mudanças valem para todos. O dono pode mudar a permissão ou retirar o acesso quando quiser. Ele também pode ligar um link que abre o bolão sem login, e é responsável por avisar os participantes que têm o nome nos jogos. O site não organiza a venda de cotas nem a divisão do prêmio: isso é combinado entre vocês.</p>
       <h2>6. A conferência pode errar</h2>
       <p>A leitura de fotos e PDFs pode falhar, e a fonte do resultado pode atrasar ou sair do ar. Compare os números lidos com o recibo antes de salvar. Nunca jogue fora um recibo só porque o site mostrou “sem prêmio”. Atenção ao prazo da CAIXA para receber o prêmio, impresso no recibo.</p>
       <h2>7. Vandinho e a leitura com IA</h2>

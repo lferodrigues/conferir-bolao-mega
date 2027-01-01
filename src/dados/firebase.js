@@ -41,7 +41,8 @@ if (import.meta.env.VITE_EMULADOR) {
 
 /** O Google Analytics só é carregado com permissão, e sem os recursos de anúncio. */
 function cuidarDasEstatisticas() {
-  const sim = permitiuEstatisticas();
+  // O endereço do visitante é secreto: nessa página as estatísticas não ligam.
+  const sim = permitiuEstatisticas() && !location.pathname.startsWith('/v/');
   window['ga-disable-G-M6MZGGWSMW'] = !sim;
   if (sim) {
     estatisticas ??= import('firebase/analytics').then(async ({ initializeAnalytics, isSupported }) => {
@@ -171,8 +172,8 @@ export async function juntarMeusDados() {
     },
     aceite: cadastro?.aceite ? { versao: cadastro.aceite.versao, em: data(cadastro.aceite.em) } : null,
     boloes: Object.entries(boloes || {}).map(([id, v]) => {
-      const { criadoEm, expiraEm, ...b } = abrirBolao(id, v);
-      return { ...b, criadoEm: data(criadoEm), apagadoEm: data(expiraEm), arquivos: arquivos[id].map((a) => ({ nome: a.nome, bytes: a.tamanho, enviadoEm: data(a.em) })), compartilhadoCom: Object.entries(membros?.[id] || {}).map(([uid, p]) => ({ ...quem(uid), pode: poder(p) })) };
+      const { criadoEm, expiraEm, visita, ...b } = abrirBolao(id, v);
+      return { ...b, linkDeVisitante: visita ? linkDeVisita(visita) : null, criadoEm: data(criadoEm), apagadoEm: data(expiraEm), arquivos: arquivos[id].map((a) => ({ nome: a.nome, bytes: a.tamanho, enviadoEm: data(a.em) })), compartilhadoCom: Object.entries(membros?.[id] || {}).map(([uid, p]) => ({ ...quem(uid), pode: poder(p) })) };
     }),
     boloesRecebidos: Object.entries(recebidos || {}).map(([id, uid]) => ({ id, de: quem(uid) })),
   };
@@ -249,7 +250,7 @@ const trocarChaves = (o, mapa) => Object.fromEntries(Object.entries(o || {}).map
 function abrirBolao(id, v) {
   const lot = v.loteria || 'mega', r = v.resultado;
   return {
-    id, loteria: lot, nome: v.nome, concurso: v.concurso || null, criadoEm: v.criadoEm, expiraEm: v.expiraEm,
+    id, loteria: lot, nome: v.nome, concurso: v.concurso || null, criadoEm: v.criadoEm, expiraEm: v.expiraEm, visita: v.visita || '',
     jogos: Object.entries(v.jogos || {}).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, j]) => ({ id: k, dezenas: deTexto(j.d, lot), extra: j.x || '', nome: j.p || '' })),
     resultado: r ? {
       fonte: r.fonte, em: r.em, concurso: r.concurso, data: r.data, dezenas: deTexto(r.d, lot),
@@ -300,9 +301,42 @@ export async function apagarBolao(id) {
   const uid = auth.currentUser.uid;
   const quem = (await get(ref(db, `membros/${uid}/${id}`)).catch(() => null))?.val() || {};
   const caminhos = { [`boloes/${uid}/${id}`]: null };
+  const visita = (await get(caminho(`${id}/visita`))).val();
+  if (visita) caminhos[`visitas/${visita}`] = null;
   for (const m of Object.keys(quem)) { caminhos[`membros/${uid}/${id}/${m}`] = null; caminhos[`comigo/${m}/${id}`] = null; }
   await apagarArquivos(id);
   await update(ref(db), caminhos);
+}
+
+// --- link de visitante -----------------------------------------------------------
+// visitas/{token} aponta para o bolão. Quem tem o token lê sem login; sem ele, nada.
+const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const novoToken = () => [...crypto.getRandomValues(new Uint32Array(22))].map((n) => LETRAS[n % 62]).join('');
+export const linkDeVisita = (token) => `${location.origin}/v/${token}`;
+
+export async function ligarVisita(b) {
+  const token = novoToken(), uid = auth.currentUser.uid;
+  await update(ref(db), { [`visitas/${token}`]: { dono: uid, bolao: b.id }, [`boloes/${uid}/${b.id}/visita`]: token });
+  return token;
+}
+export const desligarVisita = (b) => update(ref(db), { [`visitas/${b.visita}`]: null, [`boloes/${auth.currentUser.uid}/${b.id}/visita`]: null });
+
+/** f recebe o bolão, null (link desligado ou vencido) ou 'erro' (sem conexão). */
+export function observarVisita(token, f) {
+  let pararBolao = () => {};
+  if (!/^[A-Za-z0-9]{22}$/.test(token)) { f(null); return pararBolao; }
+  const alvo = ref(db, `visitas/${token}`);
+  // onValue espera calado quando não há internet: avisa, e segue tentando.
+  const demora = setTimeout(() => f('erro'), 10000);
+  // Acompanha o próprio link: quando o dono desliga, a página aberta fecha na hora.
+  const pararLink = onValue(alvo, (s) => {
+    const v = s.val();
+    clearTimeout(demora);
+    pararBolao(); pararBolao = () => {};
+    if (!v) { f(null); return; }
+    pararBolao = onValue(ref(db, `boloes/${v.dono}/${v.bolao}`), (x) => f(x.exists() ? abrirBolao(v.bolao, x.val()) : null), () => f(null));
+  }, () => { clearTimeout(demora); f(null); });
+  return () => { clearTimeout(demora); pararLink(); pararBolao(); };
 }
 
 // --- arquivos dos recibos --------------------------------------------------------

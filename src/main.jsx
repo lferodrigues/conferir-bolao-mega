@@ -9,6 +9,7 @@ import Cookies from './partes/Cookies.jsx';
 import { VandinhoFlutuante } from './partes/Vandinho.jsx';
 
 const Sistema = lazy(() => import('./Sistema.jsx'));
+const Visita = lazy(() => import('./telas/Visita.jsx'));
 const Legal = lazy(() => import('./telas/Legal.jsx'));
 
 // Bloqueia o menu do botão direito. Nos campos de texto ele continua,
@@ -37,6 +38,7 @@ createRoot(document.getElementById('raiz')).render(
         <Routes>
           <Route path="/" element={<Landing />} />
           {['privacidade', 'termos', 'cookies'].map((p) => <Route key={p} path={`/${p}`} element={<Legal pagina={p} />} />)}
+          <Route path="/v/:token" element={<Visita />} />
           <Route path="/*" element={<Sistema />} />
         </Routes>
       </Suspense>

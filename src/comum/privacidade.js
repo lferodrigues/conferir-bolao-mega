@@ -1,8 +1,8 @@
 // O que o site usa, em um só lugar: a política, o cadastro, o aviso de cookies e
 // a tela "Meus dados" leem daqui. Mudou o tratamento de dados? Atualize os textos
 // e a VERSAO: todo mundo vê o aviso e aceita de novo.
-export const VERSAO = '2026-12-30.3';
-export const VERSAO_TEXTO = '30 de dezembro de 2026';
+export const VERSAO = '2027-01-01';
+export const VERSAO_TEXTO = '1º de janeiro de 2027';
 export const RESPONSAVEL = 'Felipe Rodrigues';
 export const CONTATO = 'contato@feliperodrigues.net';
 
@@ -16,6 +16,7 @@ export const DADOS = [
   { o: 'Registro do aceite', para: 'Provar quando você aceitou os Termos e qual versão estava valendo.', base: 'Exercício regular de direitos (art. 7º, VI)', prazo: 'Até você excluir a conta', necessario: true },
   { o: 'Endereço IP e tipo de navegador', para: 'Entregar as páginas, evitar abuso e resolver falhas. São registros automáticos dos servidores do Google e da Vercel.', base: 'Legítimo interesse em segurança (art. 7º, IX)', prazo: 'De dias a semanas, conforme o serviço', necessario: true },
   { o: 'Cópia dos recibos (PDF e fotos)', para: 'Deixar você baixar o recibo depois. O recibo pode mostrar nome, CPF e conta bancária. Ao salvar, desmarque “Guardar os recibos” se não quiser.', base: 'Execução do serviço que você pediu (art. 7º, V)', prazo: '90 dias, ou antes se você apagar', necessario: false },
+  { o: 'Link de visitante', para: 'Deixar quem tem o PDF do relatório abrir o bolão sem login. Só existe se o dono ligar. Mostra os jogos, os nomes escritos neles e o resultado; não mostra recibos, e-mail nem @.', base: 'Execução do serviço (art. 7º, V)', prazo: 'Até o dono desligar ou o bolão completar 90 dias', necessario: false },
   { o: 'Foto de perfil', para: 'Mostrar quem é você nos bolões compartilhados. Só existe se você colocar uma.', base: 'Execução do serviço (art. 7º, V)', prazo: 'Até você remover a foto ou excluir a conta', necessario: false },
   { o: 'Imagem do recibo enviada à IA', para: 'Ler uma foto difícil. Só acontece quando você toca em “Reler com IA”. Sem esse toque, a Groq não recebe nada.', base: 'Atender ao seu pedido (art. 7º, V)', prazo: 'O site não guarda. A Groq pode reter por até 30 dias para investigar falhas e abuso', necessario: false },
   { o: 'Perguntas ao Vandinho', para: 'Responder à sua dúvida com inteligência artificial. Vão a pergunta, o trecho recente da conversa e o nome da tela em que você está, sem o seu nome, o seu e-mail ou os seus jogos.', base: 'Atender ao seu pedido (art. 7º, V)', prazo: 'O site não guarda. A Groq pode reter por até 30 dias para investigar falhas e abuso', necessario: false },

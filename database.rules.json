@@ -40,7 +40,7 @@
           "expiraEm"
         ],
         "$bolao": {
-          ".read": "auth != null && root.child('membros').child($uid).child($bolao).child(auth.uid).exists() && data.child('expiraEm').val() > now",
+          ".read": "data.child('expiraEm').val() > now && (data.child('visita').exists() || (auth != null && root.child('membros').child($uid).child($bolao).child(auth.uid).exists()))",
           ".write": "auth != null && auth.uid === $uid",
           ".validate": "newData.hasChildren(['nome', 'criadoEm', 'expiraEm', 'jogos'])",
           "nome": {
@@ -108,6 +108,9 @@
             "$outro": {
               ".validate": false
             }
+          },
+          "visita": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9]{22}$/) && newData.parent().parent().parent().parent().child('visitas').child(newData.val()).child('bolao').val() === $bolao"
           },
           "$outro": {
             ".validate": false
@@ -223,6 +226,22 @@
               ".validate": "$parte.matches(/^p(0[0-9]|1[0-6])$/) && newData.isString() && newData.val().length <= 1000000"
             }
           }
+        }
+      }
+    },
+    "visitas": {
+      "$token": {
+        ".read": true,
+        ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('dono').val() === auth.uid) || (!newData.exists() && data.child('dono').val() === auth.uid))",
+        ".validate": "$token.matches(/^[A-Za-z0-9]{22}$/) && newData.hasChildren(['dono', 'bolao'])",
+        "dono": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "bolao": {
+          ".validate": "newData.isString() && newData.parent().parent().parent().child('boloes').child(auth.uid).child(newData.val()).exists()"
+        },
+        "$outro": {
+          ".validate": false
         }
       }
     }

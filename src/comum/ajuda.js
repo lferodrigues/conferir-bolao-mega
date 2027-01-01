@@ -76,6 +76,17 @@ export const AJUDA_SITE = [
     ir: ['Meus jogos', '/painel'],
   },
   {
+    id: 'relatorio', titulo: 'Relatório da conferência em PDF',
+    quando: [[/relatorio/, 6], [/(imprim|impress)\w*.*(jogo|bolao|resultado|acerto|conferencia)/, 5], [/(resultado|acertos|conferencia).*\bpdf\b/, 5]],
+    texto: 'Abra o bolão e coloque o resultado, buscando o oficial ou digitando. Ao lado do placar aparece Baixar relatório em PDF. Ele traz os números sorteados, todos os jogos com os acertos marcados e quantos acertos cada um fez. Serve para imprimir ou mandar ao grupo, mas não vale como comprovante. O PDF pode levar um botão que abre o bolão pela internet, sem login.',
+    ir: ['Meus jogos', '/painel'],
+  },
+  {
+    id: 'visitante', titulo: 'Abrir um bolão sem login, como visitante',
+    quando: [[/visitante/, 6], [/sem (login|logar|conta|entrar|cadastro|se cadastrar)/, 5], [/(desligar|ligar|copiar|tirar|cancelar) (o )?link/, 6], [/link.*(nao funciona|parou|expir)/, 6]],
+    texto: 'Ao baixar o relatório em PDF, o dono do bolão pode colocar um botão. Quem tocar nele entra como visitante, sem login: vê os jogos, os nomes e o resultado, e não muda nada. O link funciona até o bolão completar 90 dias. Para copiar ou desligar, o dono abre o bolão e toca em Copiar ou desligar. Desligado, o botão dos PDFs já enviados para de funcionar.',
+  },
+  {
     id: 'recibos', titulo: 'Baixar os recibos enviados',
     quando: [[/baix\w*.*(recibo|pdf|foto|arquivo|comprovante)/, 4], [/(recibo|pdf|arquivo|comprovante|foto)s?.*(guardad|salv|fica|de volta|recuper)/, 3], [/(tamanho|limite|12 mb|\bmb\b).*(arquivo|pdf|foto)?/, 2]],
     texto: 'Abra o bolão e desça até Recibos enviados: cada arquivo tem o botão Baixar, por 90 dias. O limite é de 12 MB por arquivo. Só você baixa, a não ser que libere Baixar recibos ao compartilhar. Se preferir não guardar, desmarque a opção Guardar os recibos antes de salvar. O recibo de papel continua sendo o único comprovante.',
@@ -120,13 +131,15 @@ export const TELAS = {
   cadastro: { nome: 'tela de criar conta', sugestoes: ['O site é grátis?', 'Quem vê os meus jogos?', 'Posso entrar com o Google?'], ajuda: ['conta', 'dados'] },
   painel: { nome: 'aba Meus jogos', sugestoes: ['Como envio meus jogos?', 'Como compartilho um bolão?', 'Por quanto tempo os jogos ficam salvos?'], ajuda: ['meus-jogos', 'enviar'] },
   novo: { nome: 'aba Enviar jogos', sugestoes: ['Como tirar uma foto boa do recibo?', 'O sistema leu um número errado, e agora?', 'Quais loterias o sistema aceita?'], ajuda: ['enviar', 'leitura'] },
-  bolao: { nome: 'página de um bolão', sugestoes: ['Como confiro o resultado?', 'Como compartilho este bolão?', 'Como baixo os recibos?', 'O prêmio paga imposto?'], ajuda: ['conferir', 'compartilhar'] },
+  bolao: { nome: 'página de um bolão', sugestoes: ['Como confiro o resultado?', 'Como compartilho este bolão?', 'Como baixo o relatório em PDF?', 'O prêmio paga imposto?'], ajuda: ['conferir', 'compartilhar'] },
+  visita: { nome: 'página de visitante, aberta por um link, com um bolão só para ver', sugestoes: ['O que é o Confere-Mega?', 'O que o visitante pode fazer?', 'Preciso criar conta?'], ajuda: ['visitante', 'o-que-e'] },
   dados: { nome: 'aba Meus dados', sugestoes: ['Como mudo meu @ ou minha foto?', 'O que acontece se eu excluir a conta?', 'Quem vê os meus jogos?'], ajuda: ['dados', 'perfil'] },
   documentos: { nome: 'página de privacidade, termos ou cookies', sugestoes: ['Como excluo meus dados?', 'Quem vê os meus jogos?', 'O site é da CAIXA?'], ajuda: ['dados'] },
 };
 export function telaDe(caminho) {
   const p = caminho.split('/')[1] || 'inicio';
   if (p === 'meus-dados') return 'dados';
+  if (p === 'v') return 'visita';
   if (['privacidade', 'termos', 'cookies'].includes(p)) return 'documentos';
   return Object.hasOwn(TELAS, p) ? p : 'inicio';
 }
