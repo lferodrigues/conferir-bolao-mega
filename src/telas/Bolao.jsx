@@ -59,7 +59,7 @@ function Aberto({ b }) {
       if (n !== b.concurso && !recebido) await mudarBolao(b.id, { concurso: n });
       const x = await buscarResultado(b.loteria, n);
       if (x.situacao === 'aguardando') {
-        setRecado(`O concurso ${n} ainda não foi sorteado${x.data ? `. O sorteio está marcado para ${x.data}` : ''}. O último resultado publicado é o do concurso ${x.ultimo}.`);
+        setRecado(`O resultado do concurso ${n} ainda não foi publicado${x.data ? `. O sorteio é em ${x.data}` : ''}. O último resultado publicado é o do concurso ${x.ultimo}. Se você já tem os números, digite-os acima e toque em Conferir.`);
       } else await aplicar(x);
     } catch (e) { setErro(e.code ? explicar(e) : e.message); }
     setEstado('');
@@ -139,6 +139,12 @@ function Aberto({ b }) {
           <button type="button" className="botao" onClick={relatorio} disabled={estado === 'relatorio'}><Icone nome="baixar" />{estado === 'relatorio' ? 'Montando PDF…' : 'Baixar relatório em PDF'}</button>
           <button type="button" className="botao claro" onClick={enviarResumo}><Icone nome="dividir" />Enviar resumo</button>
         </Placar>
+      )}
+      {!c && (
+        <section className="placar">
+          <div><h2>Relatório em PDF</h2><p>O botão libera assim que o bolão tiver o resultado. Busque o oficial ou digite os números sorteados, logo acima.</p></div>
+          <div className="acoes"><button type="button" className="botao" disabled><Icone nome="baixar" />Baixar relatório em PDF</button></div>
+        </section>
       )}
       {!recebido && b.visita && <p className="nota">O link de visitante está ligado: quem tiver o PDF ou o link vê este bolão sem login. <button type="button" className="botao-texto" onClick={() => setPdf(true)}>Copiar ou desligar</button></p>}
 

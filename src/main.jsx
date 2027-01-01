@@ -5,6 +5,7 @@ import '@fontsource-variable/archivo/wdth.css';
 import './estilo.css';
 import Landing from './telas/Landing.jsx';
 import Instalar from './partes/Instalar.jsx';
+import Atualizar from './partes/Atualizar.jsx';
 import Cookies from './partes/Cookies.jsx';
 import { VandinhoFlutuante } from './partes/Vandinho.jsx';
 
@@ -42,6 +43,7 @@ createRoot(document.getElementById('raiz')).render(
           <Route path="/*" element={<Sistema />} />
         </Routes>
       </Suspense>
+      <Atualizar />
       <VandinhoFlutuante />
       <Cookies />
       <Instalar />

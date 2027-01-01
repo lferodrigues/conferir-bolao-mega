@@ -54,7 +54,7 @@ export const AJUDA_SITE = [
   {
     id: 'conferir', titulo: 'Conferir e buscar o resultado',
     quando: [[/(conf[ei]r|chec|verific)\w*.*(jogo|bolao|aposta|recibo|resultado|bilhete|ganhei|acert)/, 3], [/(busc|peg|digit|coloc|lanc|inform|troc|mud|ver)\w* (o |um |meu |os )?(resultado|numeros sorteados)/, 3], [/(saber|ver|sei) se (eu )?(ganhei|ganhamos|acertei)/, 3], [/resultado.*(nao aparece|nao saiu|errad|atras|aguard|nao busca|nao veio)/, 3]],
-    texto: 'Abra o bolão em Meus jogos. Toque em Buscar resultado oficial ou digite os números sorteados e toque em Conferir. Os jogos premiados sobem para o topo, com os acertos circulados. Se o concurso ainda não foi sorteado, o sistema avisa. Para refazer, use Trocar resultado. Antes de comemorar, confirme o prêmio na lotérica ou na CAIXA.',
+    texto: 'Abra o bolão em Meus jogos. Toque em Buscar resultado oficial ou digite os números sorteados e toque em Conferir. Os jogos premiados sobem para o topo, com os acertos circulados. Se o resultado ainda não foi publicado, o sistema avisa; quem já tem os números pode digitar. Para refazer, use Trocar resultado. Antes de comemorar, confirme o prêmio na lotérica ou na CAIXA.',
     ir: ['Meus jogos', '/painel'],
   },
   {
@@ -78,7 +78,7 @@ export const AJUDA_SITE = [
   {
     id: 'relatorio', titulo: 'Relatório da conferência em PDF',
     quando: [[/relatorio/, 6], [/(imprim|impress)\w*.*(jogo|bolao|resultado|acerto|conferencia)/, 5], [/(resultado|acertos|conferencia).*\bpdf\b/, 5]],
-    texto: 'Abra o bolão e coloque o resultado, buscando o oficial ou digitando. Ao lado do placar aparece Baixar relatório em PDF. Ele traz os números sorteados, todos os jogos com os acertos marcados e quantos acertos cada um fez. Serve para imprimir ou mandar ao grupo, mas não vale como comprovante. O PDF pode levar um botão que abre o bolão pela internet, sem login.',
+    texto: 'Abra o bolão e coloque o resultado, buscando o oficial ou digitando. Logo abaixo do resultado fica Baixar relatório em PDF, que só libera quando há resultado. Ele traz os números sorteados, todos os jogos com os acertos marcados e quantos acertos cada um fez. Serve para imprimir ou mandar ao grupo, mas não vale como comprovante. O PDF pode levar um botão que abre o bolão pela internet, sem login.',
     ir: ['Meus jogos', '/painel'],
   },
   {
