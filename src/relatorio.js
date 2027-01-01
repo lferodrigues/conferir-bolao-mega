@@ -7,7 +7,7 @@ import { loteria, reais, semAcento } from './comum/loterias.js';
 
 const A4 = [595.28, 841.89];
 const M = 40; // margem
-const FIM = 58; // espaço do rodapé
+const FIM = 78; // espaço do rodapé
 const COL = { n: M, quem: M + 30, numeros: M + 158, acertos: M + 420 };
 const DIR = A4[0] - M;
 const AZUL = rgb(0.02, 0.17, 0.66), TEXTO = rgb(0.04, 0.07, 0.2), SUAVE = rgb(0.32, 0.37, 0.5), LINHA = rgb(0.82, 0.85, 0.92), FUNDO = rgb(0.95, 0.965, 1), BRANCO = rgb(1, 1, 1);
@@ -30,13 +30,15 @@ function medida(l, qtd) {
 
 /**
  * b: o bolão; r: o resultado; c: conferirTudo(jogos com "ordem", r, loteria);
- * logo: PNG em bytes, opcional; link: endereço do visitante, opcional; agora: data de emissão.
+ * logo e marca: PNG em bytes, opcionais; link: endereço do visitante, opcional; agora: data de emissão.
  */
-export async function montarRelatorio({ b, r, c, logo, link = '', agora = new Date() }) {
+export async function montarRelatorio({ b, r, c, logo, marca, link = '', agora = new Date() }) {
   const l = loteria(b.loteria);
   const doc = await PDFDocument.create();
   const normal = await doc.embedFont(StandardFonts.Helvetica), forte = await doc.embedFont(StandardFonts.HelveticaBold);
   const imagem = logo ? await doc.embedPng(logo).catch(() => null) : null;
+
+  const assinatura = marca ? await doc.embedPng(marca).catch(() => null) : null;
 
   // As fontes padrão do PDF não têm emoji nem outros alfabetos: o que não existe sai.
   const conhecidas = new Set(normal.getCharacterSet());
@@ -69,6 +71,9 @@ export async function montarRelatorio({ b, r, c, logo, link = '', agora = new Da
     ultima[linhas - 1] = `${fim.trimEnd()}…`;
     return ultima;
   }
+
+  /** Área clicável da página atual. */
+  const endereco = (url, nome, area) => p.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: area, Border: [0, 0, 0], Contents: PDFHexString.fromText(nome), A: { S: 'URI', URI: PDFString.of(url) } })));
 
   function novaPagina() {
     p = doc.addPage(A4);
@@ -131,8 +136,6 @@ export async function montarRelatorio({ b, r, c, logo, link = '', agora = new Da
   const altura = 38 + linhasCaixa(r.dezenas) * altoLinha + (r.dezenas2 ? 36 + linhasCaixa(r.dezenas2) * altoLinha : 0) + (r.extra ? 20 : 0);
   p.drawRectangle({ x: M, y: y - altura, width: DIR - M, height: altura, color: FUNDO, borderColor: LINHA, borderWidth: 1 });
   escrever(l.tipo === 'bilhete' ? 'Bilhetes sorteados' : l.tipo === 'palpites' ? 'Resultado dos jogos' : 'Números sorteados', M + 16, y - 18, { f: forte, s: 12 });
-  const fonte = r.fonte === 'digitado' ? 'Resultado digitado, não veio da CAIXA' : r.fonte === 'CAIXA' ? 'Fonte: Loterias CAIXA' : `Fonte: ${limpo(r.fonte)}, que republica os resultados da CAIXA`;
-  escrever(fonte, DIR - 16 - largura(fonte, normal, 8.5), y - 18, { s: 8.5, cor: SUAVE });
   const baseCaixa = y - altura;
   y -= 30;
   sorteio(r.dezenas2 ? '1º sorteio' : '', r.dezenas);
@@ -165,7 +168,7 @@ export async function montarRelatorio({ b, r, c, logo, link = '', agora = new Da
     let s = 9;
     while (s > 5 && largura(link, normal, s) > DIR - (x + w + 12)) s -= 0.5;
     escrever(limpo(link), x + w + 12, y + 4, { s, cor: AZUL });
-    p.node.addAnnot(doc.context.register(doc.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [x, y, DIR, y + h], Border: [0, 0, 0], Contents: PDFHexString.fromText(t), A: { S: 'URI', URI: PDFString.of(link) } })));
+    endereco(link, t, [x, y, DIR, y + h]);
     y -= 12;
   }
   y -= 8;
@@ -204,18 +207,29 @@ export async function montarRelatorio({ b, r, c, logo, link = '', agora = new Da
   const quando = agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).replace(',', ' às');
   paginas.forEach((pg, i) => {
     p = pg;
-    p.drawLine({ start: { x: M, y: 44 }, end: { x: DIR, y: 44 }, thickness: 0.7, color: LINHA });
-    escrever(limpo(`Gerado pelo Confere-Mega em ${quando}. Este relatório não é comprovante: só o recibo da aposta vale para receber o prêmio.`), M, 31, { s: 8, cor: SUAVE });
+    p.drawLine({ start: { x: M, y: 66 }, end: { x: DIR, y: 66 }, thickness: 0.7, color: LINHA });
+    let x = M;
+    if (assinatura) {
+      const w = 74, h = (assinatura.height / assinatura.width) * w;
+      p.drawImage(assinatura, { x, y: 59 - h, width: w, height: h });
+      x += w + 14;
+    }
+    escrever(`© ${agora.getFullYear()} Felipe Rodrigues. Sistema desenvolvido por Felipe Rodrigues.`, x, 50, { f: forte, s: 8.5 });
+    const site = 'feliperodrigues.net', w = largura(site, forte, 8.5);
+    escrever(site, x, 38, { f: forte, s: 8.5, cor: AZUL });
+    p.drawLine({ start: { x, y: 36.4 }, end: { x: x + w, y: 36.4 }, thickness: 0.6, color: AZUL });
+    endereco(`https://${site}`, 'Site de Felipe Rodrigues', [x - 2, 33, x + w + 2, 47]);
+    escrever(limpo(`Gerado em ${quando}. Este relatório não é comprovante: só o recibo da aposta vale para receber o prêmio.`), x, 25, { s: 7.5, cor: SUAVE });
     const t = `Página ${i + 1} de ${paginas.length}`;
-    escrever(t, DIR - largura(t, normal, 8), 19, { s: 8, cor: SUAVE });
+    escrever(t, DIR - largura(t, normal, 8.5), 50, { s: 8.5, cor: SUAVE });
   });
   return doc.save();
 }
 
 export async function baixarRelatorio(dados) {
-  const logo = await fetch('/logo-relatorio.png').then((x) => (x.ok ? x.arrayBuffer() : null)).catch(() => null);
+  const [logo, marca] = await Promise.all(['/logo-relatorio.png', '/marca-relatorio.png'].map((x) => fetch(x).then((y) => (y.ok ? y.arrayBuffer() : null)).catch(() => null)));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([await montarRelatorio({ ...dados, logo })], { type: 'application/pdf' }));
+  a.href = URL.createObjectURL(new Blob([await montarRelatorio({ ...dados, logo, marca })], { type: 'application/pdf' }));
   a.download = nomeDoRelatorio(dados.b, dados.r);
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 20000);

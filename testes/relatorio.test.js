@@ -7,7 +7,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 async function ler(b, r) {
   const c = conferirTudo(b.jogos.map((j, i) => ({ ...j, ordem: i + 1 })), r, b.loteria);
-  const bytes = await montarRelatorio({ b, r, c, logo: readFileSync(new URL('../public/logo-relatorio.png', import.meta.url)), agora: new Date(2027, 0, 1, 11, 30) });
+  const bytes = await montarRelatorio({ b, r, c, logo: readFileSync(new URL('../public/logo-relatorio.png', import.meta.url)), marca: readFileSync(new URL('../public/marca-relatorio.png', import.meta.url)), agora: new Date(2027, 0, 1, 11, 30) });
   const doc = await getDocument({ data: bytes, verbosity: 0 }).promise;
   const paginas = [];
   for (let i = 1; i <= doc.numPages; i++) paginas.push((await (await doc.getPage(i)).getTextContent()).items.map((x) => ({ t: x.str, x: x.transform[4], y: x.transform[5], w: x.width })));
@@ -19,7 +19,7 @@ test('Mega-Sena: traz o sorteio, todos os jogos e os acertos de cada um', async 
   const jogos = [[1, 2, 3, 4, 5, 6], [5, 14, 22, 36, 44, 57], [5, 14, 22, 36, 50, 51], [7, 8, 9, 10, 11, 57]].map((dezenas, i) => ({ id: `j${i}`, dezenas, nome: ['Ana', '', 'João Conceição 🍀', 'Zé'][i] }));
   const r = { dezenas: [5, 14, 22, 36, 44, 57], concurso: 3100, data: '01/01/2027', fonte: 'CAIXA' };
   const { texto, paginas } = await ler({ nome: 'Bolão da Virada', loteria: 'mega', jogos }, r);
-  for (const t of ['Bolão da Virada', 'Mega-Sena, concurso 3100, sorteio de 01/01/2027', 'Fonte: Loterias CAIXA', 'Números sorteados', '05 14 22 36 44 57', 'Deu 1 sena e 1 quadra.', '4 jogos conferidos, 2 premiados.', 'Ana', 'Jogo 2', 'João Conceição', 'Zé', 'Sena completa', '6 acertos', 'Quadra', '4 acertos', '1 acerto', '1 acerto: 2 jogos', 'Página 1 de 1']) assert.ok(texto.includes(t), t);
+  for (const t of ['Bolão da Virada', 'Mega-Sena, concurso 3100, sorteio de 01/01/2027', '© 2027 Felipe Rodrigues. Sistema desenvolvido por Felipe Rodrigues.', 'feliperodrigues.net', 'Números sorteados', '05 14 22 36 44 57', 'Deu 1 sena e 1 quadra.', '4 jogos conferidos, 2 premiados.', 'Ana', 'Jogo 2', 'João Conceição', 'Zé', 'Sena completa', '6 acertos', 'Quadra', '4 acertos', '1 acerto', '1 acerto: 2 jogos', 'Página 1 de 1']) assert.ok(texto.includes(t), t);
   assert.deepEqual(fora(paginas), []);
 });
 test('bolão grande: nenhum jogo se perde na troca de página', async () => {
@@ -28,7 +28,8 @@ test('bolão grande: nenhum jogo se perde na troca de página', async () => {
   for (const j of jogos) assert.ok(texto.includes(j.nome), j.nome);
   assert.ok(paginas.length > 4);
   for (const pg of paginas) assert.ok(pg.some((x) => x.t === 'Acertos'), 'cabeçalho repetido');
-  assert.match(texto, /Resultado digitado, não veio da CAIXA/);
+  for (const pg of paginas) assert.ok(pg.some((x) => x.t.startsWith('© ')), 'copyright em toda página');
+  assert.doesNotMatch(texto, /digitado|Fonte:/);
   assert.deepEqual(fora(paginas), []);
 });
 test('todas as loterias cabem na página', async () => {
@@ -51,9 +52,9 @@ test('botão do visitante: o PDF leva o link, e só quando pedido', async () => 
   const link = `https://exemplo.test/v/${'a'.repeat(22)}`, c = conferirTudo(b.jogos, r, 'mega');
   const abrir = async (x) => { const pg = await (await getDocument({ data: await montarRelatorio({ b, r, c, link: x }), verbosity: 0 }).promise).getPage(1); return [(await pg.getAnnotations()).map((a) => a.url), (await pg.getTextContent()).items.map((i) => i.str).join(' ')]; };
   const [urls, texto] = await abrir(link);
-  assert.deepEqual(urls, [link]);
+  assert.deepEqual(urls, [link, 'https://feliperodrigues.net/']);
   assert.match(texto, /Ver este bolão na internet.*até 31\/03\/2027.*exemplo\.test/s);
-  assert.deepEqual((await abrir(''))[0], []);
+  assert.deepEqual((await abrir(''))[0], ['https://feliperodrigues.net/']);
 });
 test('nome do arquivo é seguro', () => {
   assert.equal(nomeDoRelatorio({ nome: 'Bolão / da "Firma" nº 1' }, { concurso: 3100 }), 'relatorio-bolao-da-firma-n-1-concurso-3100.pdf');
