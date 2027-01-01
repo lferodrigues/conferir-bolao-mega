@@ -6,6 +6,7 @@ import { loteria } from '../comum/loterias.js';
 import { useSistema } from '../Sistema.jsx';
 import Icone from '../partes/Icone.jsx';
 import Dezenas from '../partes/Dezenas.jsx';
+import { BotaoRelatorio } from '../partes/BaixarRelatorio.jsx';
 import { emPalavras } from '../partes/Permissoes.jsx';
 
 const dias = (b) => Math.max(1, Math.ceil((b.expiraEm - agora()) / 864e5));
@@ -21,6 +22,7 @@ const FILTROS = [
 
 function Item({ b }) {
   const [aberto, setAberto] = useState(false);
+  const [erro, setErro] = useState('');
   const c = b.resultado && conferirTudo(b.jogos, b.resultado, b.loteria);
   return (
     <li className="bolao">
@@ -33,7 +35,12 @@ function Item({ b }) {
         {!c ? <span className="selo espera">Falta conferir</span> : c.premiados ? <span className="selo premio">{resumo(c.grupos)}</span> : <span className="selo">Conferido, sem prêmio</span>}
         <span className="bolao-prazo">Sai do sistema em {dias(b)} {dias(b) === 1 ? 'dia' : 'dias'}</span>
       </Link>
-      <button type="button" className="botao-texto bolao-abrir" aria-expanded={aberto} aria-label={`${aberto ? 'Esconder' : 'Ver'} jogos de ${b.nome}`} onClick={() => setAberto(!aberto)}>{aberto ? 'Esconder jogos' : `Ver ${b.jogos.length === 1 ? 'o jogo' : `os ${b.jogos.length} jogos`} aqui`}</button>
+      <div className="bolao-acoes">
+        {c && <BotaoRelatorio b={b} r={b.resultado} aoErro={setErro} />}
+        <Link to={`/bolao/${b.id}`} className="botao claro">{c ? 'Abrir bolão' : 'Abrir e conferir'}</Link>
+        <button type="button" className="botao-texto bolao-abrir" aria-expanded={aberto} aria-label={`${aberto ? 'Esconder' : 'Ver'} jogos de ${b.nome}`} onClick={() => setAberto(!aberto)}>{aberto ? 'Esconder jogos' : `Ver ${b.jogos.length === 1 ? 'o jogo' : `os ${b.jogos.length} jogos`} aqui`}</button>
+      </div>
+      {erro && <p className="aviso erro" role="alert"><Icone nome="alerta" />{erro}</p>}
       {aberto && (
         <ul className="bolao-jogos">
           {b.jogos.map((j, i) => {

@@ -187,8 +187,8 @@ select:focus-visible, input:focus-visible { outline: 3px solid var(--azul-vivo);
 .vazio { display: grid; gap: 20px; padding-block: 12px; } .vazio p { font-size: 1.12rem; max-width: 46ch; }
 
 .boloes { border-top: 1px solid var(--linha); }
-.boloes a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; padding: 18px 14px; border-bottom: 1px solid var(--linha); text-decoration: none; color: inherit; background: #fff; }
-.boloes a:hover { background: #e9f0ff; }
+.bolao > a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; align-items: center; padding: 18px 14px; border-bottom: 1px solid var(--linha); text-decoration: none; color: inherit; background: #fff; }
+.bolao > a:hover { background: #e9f0ff; }
 .bolao-nome { font-weight: 780; font-size: 1.16rem; overflow-wrap: anywhere; }
 .bolao-info, .bolao-prazo { color: var(--suave); font-size: .92rem; }
 .bolao-info { grid-row: 2; }
@@ -337,7 +337,7 @@ body:has(.cookies, .vandinho-janela) .vandinho-botao, body:has(.cookies) .vandin
 .filtros button[aria-pressed=true] { background: var(--azul); border-color: var(--azul); color: #fff; }
 .bolao { background: #fff; border-bottom: 1px solid var(--linha); }
 .bolao > a { border-bottom: 0; padding-bottom: 4px; }
-.bolao-abrir { margin: 0 6px 6px; font-size: .94rem; }
+.bolao-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 6px 14px 14px; } .bolao-abrir { font-size: .94rem; } .bolao > .aviso { margin: 0 14px 14px; }
 .bolao-de { align-items: flex-start; } .bolao-de .icone { margin-top: 3px; } .bolao-de.meu { color: var(--suave); }
 .bolao-jogos { padding: 0 14px 14px; }
 .bolao-jogos > li { display: grid; grid-template-columns: minmax(80px, 180px) minmax(0, 1fr) auto; align-items: center; gap: 2px 18px; padding: 7px 0; border-top: 1px dashed var(--linha); }
@@ -462,7 +462,7 @@ html:has(.app, .acesso, .legal) { font-size: 15px; --alto: 38px; }
 .app-topo-linha { padding-block: 5px; } .app .marca img, .legal .marca img { width: 84px; height: auto; }
 .app-corpo { padding-block: 24px; gap: 16px; }
 .app .marcar input, .acesso .marcar input { width: 18px !important; height: 18px; margin-top: 1px; } .marcar { font-size: .92rem; } summary { font-size: .92rem; }
-.boloes a { padding: 13px 14px; } .bolao > a { padding-bottom: 2px; } .bolao-nome { font-size: 1.05rem; font-weight: 700; }
+.bolao > a { padding: 13px 14px; } .bolao > a { padding-bottom: 2px; } .bolao-nome { font-size: 1.05rem; font-weight: 700; }
 .filtros button, .permissoes button, .abas button { min-height: 36px; border-width: 1px; border-radius: 7px; font-weight: 580; font-size: .92rem; }
 .resultado { border-radius: 10px; padding: 18px 20px; gap: 14px; } .app .bolas li { width: 42px; height: 42px; font-size: 1.05rem; } .app .bolas.bilhete li { width: auto; }
 .placar { border-radius: 10px; padding: 14px 18px; } .casas input { width: 42px; }
@@ -487,6 +487,7 @@ html:has(.app, .acesso, .legal) { font-size: 15px; --alto: 38px; }
   .acesso-miolo { padding-top: 20px; } .acesso .folha { margin-block: 0 auto; }
 }
 @media (max-width: 640px) {
+  .bolao-acoes .botao { flex: 1 1 100%; }
   .visita-selo { order: 3; width: 100%; margin: 0; padding-bottom: 4px; font-size: .88rem; } .visita .app-topo .botao { margin-left: auto; }
   .vandinho-janela { inset: auto 0 0; width: auto; height: min(88dvh, 640px); border-radius: 14px 14px 0 0; border-width: 0; padding-bottom: env(safe-area-inset-bottom); font-size: 16px; }
   .vandinho-botao { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); height: 48px; padding-right: 14px; font-size: .9rem; } .rodape.curto { padding-bottom: 76px; } .rodape.curto .rodape-linha, .acesso .rodape.curto .rodape-linha { padding-right: 0; }
@@ -503,7 +504,7 @@ html:has(.app, .acesso, .legal) { font-size: 15px; --alto: 38px; }
   .saber dl { grid-template-columns: 1fr; gap: 22px; }
   .bolas li { width: 44px; height: 44px; font-size: 1.08rem; } .bolas { gap: 6px; }
   .cabeca .acoes { width: 100%; } .cabeca .acoes .botao { flex: 1; padding-inline: 12px; }
-  .boloes a { grid-template-columns: 1fr; } .boloes .selo, .boloes .bolao-prazo, .bolao-info, .bolao-de { grid-column: 1; grid-row: auto; justify-self: start; text-align: left; margin-top: 3px; }
+  .bolao > a { grid-template-columns: 1fr; } .boloes .selo, .boloes .bolao-prazo, .bolao-info, .bolao-de { grid-column: 1; grid-row: auto; justify-self: start; text-align: left; margin-top: 3px; }
   .entrada .botao { width: 100%; } .entrada .acoes { width: 100%; }
   .buscar { display: grid; grid-template-columns: 92px 1fr; } .resultado .campo input { width: 100%; } .buscar .botao { padding-inline: 10px; }
   .digitar { display: grid; grid-template-columns: minmax(0, 1fr); } .casas { display: grid; grid-template-columns: repeat(6, 1fr); } .casas input { width: 100%; } .colunas .casas { grid-template-columns: repeat(7, 1fr); } .casas.largas { grid-template-columns: 1fr 1fr; }

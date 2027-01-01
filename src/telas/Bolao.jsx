@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { agora, apagarBolao, explicar, guardarResultado, linkDeVisita, mudarBolao, mudarJogo, removerJogo, sairDoBolao } from '../dados/firebase.js';
+import { agora, apagarBolao, explicar, guardarResultado, mudarBolao, mudarJogo, removerJogo, sairDoBolao } from '../dados/firebase.js';
 import { buscarResultado } from '../dados/resultado.js';
 import { conferirTudo, dd, resumo } from '../comum/conferencia.js';
 import { loteria } from '../comum/loterias.js';
@@ -11,7 +11,7 @@ import EditarJogo from '../partes/Volante.jsx';
 import Modal from '../partes/Modal.jsx';
 import DigitarResultado from '../partes/DigitarResultado.jsx';
 import Arquivos from '../partes/Arquivos.jsx';
-import BaixarRelatorio from '../partes/BaixarRelatorio.jsx';
+import BaixarRelatorio, { BotaoRelatorio } from '../partes/BaixarRelatorio.jsx';
 import { ListaJogos, Placar, ROTULO, Resultado, melhorJogo } from '../partes/Conferido.jsx';
 import Compartilhar from '../partes/Compartilhar.jsx';
 import { emPalavras } from '../partes/Permissoes.jsx';
@@ -84,15 +84,6 @@ function Aberto({ b }) {
     } catch (e) { if (e.name !== 'AbortError') setErro('Não consegui compartilhar por aqui.'); }
   }
 
-  const baixar = async (link) => (await import('../relatorio.js')).baixarRelatorio({ b, r, c, link });
-  // Só o dono liga o link de visitante. Quem recebeu o bolão usa o que já estiver ligado.
-  async function relatorio() {
-    if (!recebido) { setPdf(true); return; }
-    setErro(''); setEstado('relatorio');
-    try { await baixar(b.visita ? linkDeVisita(b.visita) : ''); } catch (e) { console.warn('relatório', e); setErro('Não consegui montar o PDF. Confira a internet, recarregue a página e tente de novo.'); }
-    setEstado('');
-  }
-
   const fazer = async (f) => { setErro(''); try { await f(); } catch (e) { setErro(explicar(e)); } };
 
   return (
@@ -136,7 +127,7 @@ function Aberto({ b }) {
 
       {c && (
         <Placar b={b} l={l} c={c}>
-          <button type="button" className="botao" onClick={relatorio} disabled={estado === 'relatorio'}><Icone nome="baixar" />{estado === 'relatorio' ? 'Montando PDF…' : 'Baixar relatório em PDF'}</button>
+          <BotaoRelatorio b={b} r={r} aoErro={setErro} />
           <button type="button" className="botao claro" onClick={enviarResumo}><Icone nome="dividir" />Enviar resumo</button>
         </Placar>
       )}
@@ -174,7 +165,7 @@ function Aberto({ b }) {
           </div>
         </Modal>
       )}
-      {pdf && <BaixarRelatorio b={b} podeBaixar={Boolean(c)} aoBaixar={baixar} aoFechar={() => setPdf(false)} />}
+      {pdf && <BaixarRelatorio b={b} aoFechar={() => setPdf(false)} />}
       {dividir && <Compartilhar b={b} aoFechar={() => setDividir(false)} />}
       {apagar && recebido && (
         <Modal titulo="Sair deste bolão?" aoFechar={() => setApagar(false)}>

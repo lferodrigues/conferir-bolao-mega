@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { desligarVisita, explicar, ligarVisita, linkDeVisita } from '../dados/firebase.js';
+import { conferirTudo } from '../comum/conferencia.js';
 import Icone from './Icone.jsx';
 import Modal from './Modal.jsx';
 
 /** O dono escolhe se o PDF leva o botão que abre o bolão sem login. aoBaixar(link) monta o arquivo. */
-export default function BaixarRelatorio({ b, podeBaixar, aoBaixar, aoFechar }) {
+export default function BaixarRelatorio({ b, podeBaixar = false, aoBaixar, aoFechar }) {
   const [botao, setBotao] = useState(true);
   const [indo, setIndo] = useState('');
   const [erro, setErro] = useState('');
@@ -39,5 +40,27 @@ export default function BaixarRelatorio({ b, podeBaixar, aoBaixar, aoFechar }) {
         </div>
       )}
     </Modal>
+  );
+}
+
+/** Botão que serve na lista e dentro do bolão. Só o dono liga o link; quem recebeu usa o que já estiver ligado. */
+export function BotaoRelatorio({ b, r, classe = 'botao', aoErro }) {
+  const [aberto, setAberto] = useState(false);
+  const [indo, setIndo] = useState(false);
+  const montar = async (link) => {
+    const c = conferirTudo(b.jogos.map((j, i) => ({ ...j, ordem: i + 1 })), r, b.loteria);
+    await (await import('../relatorio.js')).baixarRelatorio({ b, r, c, link });
+  };
+  async function tocar() {
+    if (!b.dono) { setAberto(true); return; }
+    aoErro(''); setIndo(true);
+    try { await montar(b.visita ? linkDeVisita(b.visita) : ''); } catch (e) { console.warn('relatório', e); aoErro('Não consegui montar o PDF. Confira a internet, recarregue a página e tente de novo.'); }
+    setIndo(false);
+  }
+  return (
+    <>
+      <button type="button" className={classe} onClick={tocar} disabled={indo}><Icone nome="baixar" />{indo ? 'Montando PDF…' : 'Baixar relatório em PDF'}</button>
+      {aberto && <BaixarRelatorio b={b} podeBaixar aoBaixar={montar} aoFechar={() => setAberto(false)} />}
+    </>
   );
 }

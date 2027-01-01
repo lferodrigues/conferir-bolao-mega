@@ -78,7 +78,7 @@ export const AJUDA_SITE = [
   {
     id: 'relatorio', titulo: 'Relatório da conferência em PDF',
     quando: [[/relatorio/, 6], [/(imprim|impress)\w*.*(jogo|bolao|resultado|acerto|conferencia)/, 5], [/(resultado|acertos|conferencia).*\bpdf\b/, 5]],
-    texto: 'Abra o bolão e coloque o resultado, buscando o oficial ou digitando. Logo abaixo do resultado fica Baixar relatório em PDF, que só libera quando há resultado. Ele traz os números sorteados, todos os jogos com os acertos marcados e quantos acertos cada um fez. Serve para imprimir ou mandar ao grupo, mas não vale como comprovante. O PDF pode levar um botão que abre o bolão pela internet, sem login.',
+    texto: 'Abra o bolão e coloque o resultado, buscando o oficial ou digitando. O botão Baixar relatório em PDF aparece na lista Meus jogos e dentro do bolão, logo abaixo do resultado. Ele só libera quando há resultado. Ele traz os números sorteados, todos os jogos com os acertos marcados e quantos acertos cada um fez. Serve para imprimir ou mandar ao grupo, mas não vale como comprovante. O PDF pode levar um botão que abre o bolão pela internet, sem login.',
     ir: ['Meus jogos', '/painel'],
   },
   {
